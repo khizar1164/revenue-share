@@ -28,6 +28,7 @@ import { createGoogleClient, loadCredentials } from "./sync/google.js";
 import { revenueFreshness } from "./sync/revenue-store.js";
 import { syncMipRevenue } from "./sync/mip-revenue.js";
 import { syncJobCrew } from "./sync/mip-crew.js";
+import { runEChecks } from "./sync/echecks.js";
 import { configured as moveitproConfigured } from "./moveitpro.js";
 import { importTardies } from "./sync/tardy.js";
 import { importReviews } from "./sync/reviews-sheet.js";
@@ -187,6 +188,12 @@ export function registerJobs(scheduler) {
      October is held by hand, a run reads November only (about 70 requests), so
      every 2 hours is about 850 a day, and crews hourly fit as well. The relay
      is still the one that matters: if the limit is ever hit, slow these first. */
+  }
+  /* eChecks say "Approved" in the processor's email days before the money
+     moves; this posts again when MoveitPro shows one cleared or bounced
+     (Andrew, 30 Nov). Hourly: they take days, and it is one request a run. */
+  if (moveitproConfigured() && process.env.DISCORD_PAYMENTS_URL && process.env.MIP_ECHECK_WATCH !== "off") {
+    scheduler.add("echecks", o => runEChecks(o ?? {}), { everyMs: 60 * MIN, runAtStartAfterMs: 135_000 });
   }
   scheduler.add("revenue-watch", () => revenueFreshness({ maxHours: 6 }), {
     everyMs: 2 * 60 * MIN, runAtStartAfterMs: 60 * MIN });
