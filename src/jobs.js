@@ -39,11 +39,19 @@ import { syncLeadDates } from "./sync/lead-dates.js";
 import { sendReminders } from "./sync/reminders.js";
 import { writingEnabled } from "./connecteam.js";
 import { query } from "./db.js";
+import { lockedMonthFor } from "./locks.js";
 
+/* The business month is Chicago's. The server runs on UTC, which turned to
+   December at 6 PM on 30 November, so Matthew's November hours pasted that
+   evening were read as December and skipped (1 Dec). */
+const chicagoYmd = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 const thisMonth = () => {
-  const d = new Date();
-  return { year: d.getFullYear(), month: d.getMonth() + 1,
-           period: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01` };
+  const [y, m] = chicagoYmd().split("-").map(Number);
+  return { year: y, month: m, period: `${y}-${String(m).padStart(2, "0")}-01` };
+};
+const lastMonthOf = period => {
+  const [y, m] = period.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, "0")}-01`;
 };
 
 /* ------------------------------------------------------------------ hours --- */
@@ -64,9 +72,20 @@ const thisMonth = () => {
  */
 export async function syncHours({ period } = {}) {
   if (!loadCredentials()) throw new Error("no Google credentials configured");
+  if (period) return syncHoursFor(period);
+  /* Matthew pastes the month's final hours after it ends, so for the first
+     10 days of a month the month before is read as well, unless it is locked. */
+  const cur = thisMonth().period, parts = [await syncHoursFor(cur)];
+  const prev = lastMonthOf(cur);
+  if (Number(chicagoYmd().slice(8, 10)) <= 10 && !(await lockedMonthFor(prev))) {
+    parts.push(`${prev.slice(0, 7)}: ${await syncHoursFor(prev)}`);
+  }
+  return parts.join(" | ");
+}
 
+async function syncHoursFor(period) {
   const google = createGoogleClient();
-  const p = period ?? thisMonth().period;
+  const p = period;
   const parts = [];
 
   let fromDrive = null;
