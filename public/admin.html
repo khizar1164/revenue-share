@@ -56,6 +56,13 @@
 <!-- Andrew, 17 November: lock a finished month so nothing in it is changed by mistake. -->
 <div id="lockBar"></div>
 
+<!-- Andrew, 1 Dec: the brain's late-truck and late clock-in approvals, here too -->
+<div class="panel" id="pBrainAppr" hidden style="margin-bottom:16px">
+  <h2>Waiting for a Yes <span class="badge" id="baCount"></span></h2>
+  <p class="hint">From the company brain: trucks that left the warehouse late and late clock-ins. Yes takes the points off; No if it was not their fault. Deciding here or in the brain counts once.</p>
+  <div id="baList"></div>
+</div>
+
 <div class="grid">
   <div class="col">
     <div class="panel" id="pReviewLog">
@@ -728,6 +735,31 @@ Tyler Johnston  44.25"></textarea>
     }).join("") + '<tr><td><b>Pool year to date</b></td><td class="n"><b>'+usd(t.pool)+'</b></td></tr></tbody>';
   }
 
+  /* the brain's points approvals */
+  function loadBrainApprovals(){
+    return api("/api/admin/brain-approvals").then(function(list){
+      var p = $("pBrainAppr");
+      p.hidden = !list.length;
+      $("baCount").textContent = list.length || "";
+      $("baList").innerHTML = list.map(function(a){
+        return '<div class="ba-row"><div class="ba-txt"><b>' + esc(a.title) + '</b><div class="hint">' + esc(a.detail || "") +
+          '</div><div class="hint">' + (a.kind === "truck_points" ? "Truck not out on time" : "Late clock-in") + " · asked " + esc(a.created) + '</div></div>' +
+          '<div class="ba-acts"><button type="button" data-ba="' + a.id + '" data-yes="0">No</button>' +
+          '<button type="button" class="go" data-ba="' + a.id + '" data-yes="1">Yes</button></div></div>';
+      }).join("");
+    }).catch(function(){ $("pBrainAppr").hidden = true; });
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-ba]");
+    if (!b) return;
+    var yes = b.getAttribute("data-yes") === "1";
+    if (yes && !confirm("Take the points off? It shows on the board straight away.")) return;
+    b.disabled = true;
+    api("/api/admin/brain-approvals/" + b.getAttribute("data-ba"), { method: "POST", body: JSON.stringify({ yes: yes }) })
+      .then(function(r){ toast(r.result || (yes ? "Done." : "Declined.")); return yes ? load() : loadBrainApprovals(); })
+      .catch(function(err){ toast(err.message, true); loadBrainApprovals(); });
+  });
+
   function load(){
     var ytdView = STATE.view === "ytd";
     return Promise.all([
@@ -756,7 +788,7 @@ Tyler Johnston  44.25"></textarea>
         renderStats(r[0]); renderPool(r[0]); renderRoster(r[0]);
       }
       renderReviews(); renderCrewChips(); renderClaimChips(); renderJobs(r[4]); renderRevenue(r[5]);
-      loadSignIns(); loadDuplicates(); renderLock(r[9]);
+      loadSignIns(); loadDuplicates(); renderLock(r[9]); loadBrainApprovals();
     }).catch(function(e){ toast(e.message, true); });
   }
 
