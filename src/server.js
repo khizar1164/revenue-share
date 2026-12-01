@@ -15,6 +15,7 @@
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { monthly, forEmployee, ytd } from "./calc.js";
 import { boardView, reportView, adminView } from "./views.js";
 import { query, loadEnv, safeTarget, hasColumn, pointNote, withTransaction } from "./db.js";
@@ -1149,7 +1150,18 @@ app.get(["/claims/:token", "/learning/:token"], (req, res) => {
 
 /* Andrew and Nicole. Email sign-in goes in front of this before it is public —
    until then it is reachable only on the local machine. */
-app.get("/admin", (_req, res) => res.sendFile(join(root, "public", "admin.html")));
+/* Signed in already? Say so in the page itself, so it opens straight on the
+   dashboard instead of flashing the sign-in box while it asks (1 Dec). The
+   check is the same cookie every admin API call checks; the mark only decides
+   which part shows first, it lets nothing through. */
+let adminHtml = null;
+app.get("/admin", async (req, res, next) => {
+  try {
+    if (!isAdminRequest(req)) return res.sendFile(join(root, "public", "admin.html"));
+    adminHtml ??= await readFile(join(root, "public", "admin.html"), "utf8");
+    res.set("cache-control", "no-store").type("html").send(adminHtml.replace('<html lang="en">', '<html lang="en" data-admin="1">'));
+  } catch (e) { next(e); }
+});
 /* The Rules and Write-ups pages, 13 November. Same sign-in as the admin page. */
 app.get("/admin/rules", (_req, res) => res.sendFile(join(root, "public", "rules.html")));
 app.get("/admin/writeups", (_req, res) => res.sendFile(join(root, "public", "writeups.html")));

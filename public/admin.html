@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/static/admin.css?v=26">
+<link rel="stylesheet" href="/static/admin.css?v=27">
 </head>
 <body>
 <div id="gate">
@@ -767,36 +767,38 @@ Tyler Johnston  44.25"></textarea>
   /* check again every few minutes while the page is open */
   setInterval(function(){ if (!$("adminPage").hidden) loadBrainApprovals(); }, 3 * 60 * 1000);
 
+  /* Each part is drawn as soon as its own answer arrives (1 Dec): the month's
+     figures take the longest, and everything used to wait for them. */
   function load(){
     var ytdView = STATE.view === "ytd";
-    return Promise.all([
-      api("/api/admin/summary" + q()),
-      api("/api/admin/roster"),
-      api("/api/admin/reviews" + q()),
-      api("/api/admin/settings" + q()),
-      api("/api/admin/jobs").catch(function(){ return []; }),
-      api("/api/admin/revenue" + q()).catch(function(){ return null; }),
-      ytdView ? api("/api/admin/ytd" + q()) : Promise.resolve(null),
-      api("/api/admin/points" + q()),
-      api("/api/admin/claims" + q()),
-      api("/api/admin/locks").catch(function(){ return []; })
-    ]).then(function(r){
-      STATE.summary = r[0]; STATE.roster = r[1]; STATE.reviews = r[2]; STATE.settings = r[3];
-      STATE.points = r[7]; STATE.claims = r[8];
+    var fail = function(e){ toast(e.message, true); };
+    if (!STATE.summary) $("stats").innerHTML = '<div class="hint" style="padding:8px 2px">Loading the month…</div>';
+    loadBrainApprovals();
+    api("/api/admin/locks").catch(function(){ return []; }).then(renderLock);
+    api("/api/admin/jobs").catch(function(){ return []; }).then(renderJobs);
+    api("/api/admin/revenue" + q()).catch(function(){ return null; }).then(renderRevenue);
+    api("/api/admin/settings" + q()).then(function(s){ STATE.settings = s; $("gateWaive").checked = !!s.hours_gate_waived; }).catch(fail);
+    var roster = api("/api/admin/roster").then(function(r){ STATE.roster = r; renderCrewChips(); renderClaimChips(); return r; });
+    var points = api("/api/admin/points" + q()).then(function(p){ STATE.points = p; });
+    var claims = api("/api/admin/claims" + q()).then(function(c){ STATE.claims = c; });
+    var reviews = api("/api/admin/reviews" + q()).then(function(v){ STATE.reviews = v; });
+    Promise.all([roster, points]).then(renderPoints).catch(fail);
+    Promise.all([roster, claims]).then(renderClaims).catch(fail);
+    Promise.all([roster, reviews]).then(renderReviews).catch(fail);
+    var main = Promise.all([api("/api/admin/summary" + q()), ytdView ? api("/api/admin/ytd" + q()) : Promise.resolve(null), roster]).then(function(r){
+      STATE.summary = r[0];
       document.querySelectorAll(".minH").forEach(function(el){ el.textContent = minH(r[0]); });
       boardLink();
-      renderPoints(); renderClaims();
-      $("gateWaive").checked = !!r[3].hours_gate_waived;
       if (ytdView) {
-        renderYtd(r[6]);
+        renderYtd(r[1]);
       } else {
         $("rosterTitle").textContent = "Roster";
         $("rosterDek").innerHTML = 'Anyone set up in the Operations group in Connecteam is added here automatically. Mark someone <b>Left, no notice</b> and their share is forfeited and spread across everyone still working.';
         renderStats(r[0]); renderPool(r[0]); renderRoster(r[0]);
       }
-      renderReviews(); renderCrewChips(); renderClaimChips(); renderJobs(r[4]); renderRevenue(r[5]);
-      loadSignIns(); loadDuplicates(); renderLock(r[9]); loadBrainApprovals();
-    }).catch(function(e){ toast(e.message, true); });
+    }).catch(fail);
+    loadSignIns(); loadDuplicates();
+    return Promise.all([main, roster, points, claims, reviews]).catch(function(){});
   }
 
   function setView(v){
@@ -1473,7 +1475,8 @@ Tyler Johnston  44.25"></textarea>
     $("tvLink").hidden = false;
   }
 
-  fetch("/api/admin/whoami").then(function(r){ return r.json(); }).then(function(w){
+  if (document.documentElement.getAttribute("data-admin") === "1") unlock();
+  else fetch("/api/admin/whoami").then(function(r){ return r.json(); }).then(function(w){
     if (w.admin) return unlock();
     if (!w.configured) {
       $("gateErr").textContent = "Admin isn't set up yet — the ADMIN_PASSWORD variable is missing on the server.";
