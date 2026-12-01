@@ -199,3 +199,9 @@ body.is-locked .grid #jobsBox select{pointer-events:auto;opacity:1}
 @media (max-width:640px){.ba-row{flex-direction:column}.ba-acts{width:100%}.ba-acts button{flex:1}}
 #pBrainAppr h2 .badge{display:inline-block;background:var(--brand);color:#1a0e05;border-radius:9px;font-size:12px;font-weight:700;padding:1px 8px;margin-left:6px;vertical-align:middle}
 #pBrainAppr h2 .badge:empty{display:none}
+/* waiting approvals pulse so nobody misses them (Andrew, 1 Dec) */
+@keyframes baPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,85,0,.0);border-color:var(--seam)}50%{box-shadow:0 0 0 6px rgba(255,85,0,.35);border-color:#FF5500}}
+@keyframes baBadge{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+#pBrainAppr.waiting{animation:baPulse 1.6s ease-in-out infinite}
+#pBrainAppr.waiting h2 .badge{animation:baBadge 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#pBrainAppr.waiting,#pBrainAppr.waiting h2 .badge{animation:none}#pBrainAppr.waiting{border-color:#FF5500;box-shadow:0 0 0 3px rgba(255,85,0,.35)}}
