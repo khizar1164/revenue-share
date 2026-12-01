@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/static/admin.css?v=25">
+<link rel="stylesheet" href="/static/admin.css?v=26">
 </head>
 <body>
 <div id="gate">
@@ -740,7 +740,11 @@ Tyler Johnston  44.25"></textarea>
     return api("/api/admin/brain-approvals").then(function(list){
       var p = $("pBrainAppr");
       p.hidden = !list.length;
+      p.classList.toggle("waiting", list.length > 0);
       $("baCount").textContent = list.length || "";
+      /* the count in the tab title too, so it shows from another tab */
+      var base = document.title.replace(/^\(\d+\) /, "");
+      document.title = list.length ? "(" + list.length + ") " + base : base;
       $("baList").innerHTML = list.map(function(a){
         return '<div class="ba-row"><div class="ba-txt"><b>' + esc(a.title) + '</b><div class="hint">' + esc(a.detail || "") +
           '</div><div class="hint">' + (a.kind === "truck_points" ? "Truck not out on time" : "Late clock-in") + " · asked " + esc(a.created) + '</div></div>' +
@@ -759,6 +763,9 @@ Tyler Johnston  44.25"></textarea>
       .then(function(r){ toast(r.result || (yes ? "Done." : "Declined.")); return yes ? load() : loadBrainApprovals(); })
       .catch(function(err){ toast(err.message, true); loadBrainApprovals(); });
   });
+
+  /* check again every few minutes while the page is open */
+  setInterval(function(){ if (!$("adminPage").hidden) loadBrainApprovals(); }, 3 * 60 * 1000);
 
   function load(){
     var ytdView = STATE.view === "ytd";
