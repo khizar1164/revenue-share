@@ -414,6 +414,17 @@ app.get("/api/me/:employeeId", wrap(async (req, res) => {
 
 /* --------------------------------------------------------------- admin ---- */
 
+/* the brain's points approvals (late trucks, late clock-ins), decided here too (Andrew, 1 Dec) */
+app.get("/api/admin/brain-approvals", wrap(async (_req, res) => {
+  const { pendingPointApprovals } = await import("./brain-approvals.js");
+  res.json(await pendingPointApprovals());
+}));
+app.post("/api/admin/brain-approvals/:id", wrap(async (req, res) => {
+  const { decidePointApproval } = await import("./brain-approvals.js");
+  try { res.json(await decidePointApproval(req.params.id, req.body?.yes === true)); }
+  catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+}));
+
 app.get("/api/admin/summary", wrap(async (req, res) => {
   const { year, month } = askedPeriod(req);
   res.json(adminView(await monthly(year, month)));
