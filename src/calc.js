@@ -57,7 +57,9 @@ const periodOf = (y, m) => `${y}-${String(m).padStart(2, "0")}-01`;
 
 async function gather(period) {
   /* the most recent report reading for the month */
-  const revenue = await query(
+  /* the five reads below do not depend on each other, so they run together:
+     one at a time they were most of the admin page's wait (1 Dec) */
+  const revenueQ = query(
     `select completed_revenue, completed_jobs, captured_at
        from revenue_snapshots
       where period = $1
@@ -76,13 +78,13 @@ async function gather(period) {
      column it does not have. Falling back to occurred_on is the old behaviour,
      which is wrong in the way described above but not broken. */
   const claimMonth = await hasColumn("claims", "resolved_on") ? "resolved_on" : "occurred_on";
-  const claims = await query(
+  const claimsQ = query(
     `select coalesce(sum(amount), 0)::float8 as total, count(*)::int as n
        from claims
       where date_trunc('month', ${claimMonth}) = $1::date`, [period]);
 
   /* one row per employee with everything they earned this month */
-  const people = await query(
+  const peopleQ = query(
     `select e.id, e.code_name, e.full_name, e.status, e.sm_crew_id,
 
             coalesce(h.hours, 0)::float8 as hours,
@@ -138,12 +140,13 @@ async function gather(period) {
       order by e.code_name`,
     [period, RULES.disciplineDays]);
 
-  const settings = await query(
+  const settingsQ = query(
     `select hours_gate_waived, note from month_settings where period = $1::date`, [period]);
 
   /* What each person brings in from the months before this one. Attached here
      rather than worked out in computeSplit, which is deliberately pure. */
-  const carry = await pointCarry(period);
+  const carryQ = pointCarry(period);
+  const [revenue, claims, people, settings, carry] = await Promise.all([revenueQ, claimsQ, peopleQ, settingsQ, carryQ]);
 
   return {
     revenue:  revenue.rows[0] ?? null,

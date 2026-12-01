@@ -205,3 +205,6 @@ body.is-locked .grid #jobsBox select{pointer-events:auto;opacity:1}
 #pBrainAppr.waiting{animation:baPulse 1.6s ease-in-out infinite}
 #pBrainAppr.waiting h2 .badge{animation:baBadge 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#pBrainAppr.waiting,#pBrainAppr.waiting h2 .badge{animation:none}#pBrainAppr.waiting{border-color:#FF5500;box-shadow:0 0 0 3px rgba(255,85,0,.35)}}
+
+/* signed in already (the server marks the page): never show the sign-in box */
+html[data-admin="1"] #gate{display:none}
