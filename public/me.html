@@ -130,6 +130,45 @@
   .monthrow select:focus{outline:2px solid var(--brand);outline-offset:1px}
   .histhead{font-family:var(--cond);font-weight:700;font-size:14px;letter-spacing:.12em;
     text-transform:uppercase;color:var(--ink-2);margin:20px 0 4px}
+
+  /* tasks from the office (3 Dec) */
+  .ct-board{margin:0 0 18px;padding:14px;border:2px solid var(--brand);border-radius:14px;background:var(--panel)}
+  .ct-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .ct-head h2{font-family:var(--cond);font-weight:700;font-size:24px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin:0}
+  .ct-head span{color:var(--brand);font-weight:700}
+  .ct-setup{border:1px dashed var(--seam);border-radius:12px;padding:12px;margin-bottom:12px;color:var(--ink-2);font-size:15px;display:flex;flex-direction:column;gap:8px}
+  .ct-setup b{color:var(--ink)}
+  .ct-setup.ok{border-style:solid;flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}
+  .ct-step{line-height:1.55}
+  .ct-step .ct-btn{margin-top:4px}
+  .ct-card{background:var(--panel-2);border:1px solid var(--seam);border-radius:12px;padding:14px;margin-bottom:12px}
+  .ct-card.ct-flash{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
+  .ct-top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+  .ct-top h3{margin:0;color:var(--ink);font-size:19px;line-height:1.3}
+  .ct-due{font-weight:700;font-size:14px;color:var(--ink-2);white-space:nowrap}
+  .ct-due.today{color:var(--warn)}.ct-due.late{color:var(--crit)}
+  .ct-meta{font-size:13.5px;color:var(--ink-3);margin-top:4px}
+  .ct-st{color:var(--warn);font-weight:600}
+  .ct-desc{margin:10px 0 0;color:var(--ink-2)}
+  .ct-check{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .ct-check label{display:flex;gap:10px;align-items:flex-start;font-size:16px;color:var(--ink)}
+  .ct-check input{width:22px;height:22px;accent-color:var(--brand);flex:none;margin-top:1px}
+  .ct-files{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .ct-files img{width:96px;height:96px;object-fit:cover;border-radius:8px;display:block}
+  .ct-pdf{color:var(--brand);font-weight:600}
+  .ct-thread{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+  .ct-msg b{color:var(--ink)}.ct-msg i{font-style:normal;color:var(--ink-3);font-size:12.5px}
+  .ct-reply{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .ct-reply textarea{width:100%;background:var(--plane);color:var(--ink);border:1px solid var(--seam);border-radius:10px;padding:10px;font:inherit;font-size:16px}
+  .ct-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .ct-btn{background:var(--brand);color:#1a0e05;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+  .ct-btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--seam)}
+  .ct-btn[disabled]{opacity:.5}
+  .ct-link{background:none;border:0;color:var(--brand);font:inherit;font-weight:600;cursor:pointer;padding:0}
+  .ct-donelist{font-size:14px;color:var(--ink-3);display:flex;flex-direction:column;gap:3px}
+  .ct-donelist b{color:var(--ink-2)}
+  .ct-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--plane);padding:12px 16px;border-radius:12px;font-weight:600;opacity:0;transition:.2s;z-index:50;max-width:90vw}
+  .ct-toast.on{opacity:1;transform:translateX(-50%)}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
@@ -137,6 +176,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Immediate Movers">
 <script src="/static/webauthn.js"></script>
+<script src="/static/crew-tasks.js?v=1" defer></script>
 </head>
 <body>
 <div class="page">
@@ -178,6 +218,8 @@
 
   <div id="err"></div>
   <div id="banner"></div>
+  <!-- 3 Dec: tasks from the office; shown only when this person has one -->
+  <section id="tasksBoard" class="ct-board" hidden></section>
   <!-- Andrew, 19 November: job photos are sent from here now -->
   <a href="/account" id="setupLink" hidden style="display:block;margin:0 0 10px;padding:12px 14px;border-radius:12px;border:1px solid #f0762e;color:#f0762e;font-weight:600;text-decoration:none;font-size:15px">Set up a password and Face ID, so you never need an email link &rarr;</a>
   <a href="/photos" style="display:block;text-align:center;margin:0 0 14px;padding:14px;border-radius:12px;background:#f0762e;color:#1a0e05;font-weight:700;text-decoration:none;font-size:17px">Upload job photos</a>
@@ -519,6 +561,7 @@
     $("signin").hidden = true;
     $("app").hidden = false;
     render(d);
+    if (mode === "me" && window.CrewTasks) window.CrewTasks.start();
   }
 
   function showSignIn(msg, bad){
