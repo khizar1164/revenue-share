@@ -33,6 +33,7 @@ import { writeUpPdf, writeUpFilename, noticeData } from "./writeup.js";
 import { mountAdminPages } from "./admin-pages.js";
 import { mountConnecteamChat } from "./sync/connecteam-chat.js";
 import { mountPhotos } from "./photos.js";
+import { mountCrewTasks } from "./crew-tasks.js";
 import { mountReviewsPage } from "./reviews-page.js";
 import { mountCrewLogin } from "./crew-login.js";
 import { lockedPeriods, refuseIfLocked, setLock } from "./locks.js";
@@ -1168,6 +1169,7 @@ app.get("/admin/writeups", (_req, res) => res.sendFile(join(root, "public", "wri
 mountAdminPages(app, wrap);
 mountConnecteamChat(app, wrap);
 mountPhotos(app, wrap);
+mountCrewTasks(app, wrap);                         // tasks from the office, on the crew's own page (3 Dec)
 mountReviewsPage(app, wrap);
 mountCrewLogin(app, wrap, { publicUrl: PUBLIC_URL });
 
@@ -1180,6 +1182,8 @@ app.get("/photos", (_req, res) => res.sendFile(join(root, "public", "photos.html
 /* password and Face ID set-up (Andrew, 20 Nov) */
 app.get("/account", (_req, res) => res.sendFile(join(root, "public", "account.html")));
 app.get("/static/webauthn.js", (_req, res) => res.sendFile(join(root, "node_modules", "@simplewebauthn", "browser", "dist", "bundle", "index.umd.min.js")));
+/* the crew page's worker: notifications only, nothing cached (3 Dec) */
+app.get("/sw.js", (_req, res) => { res.set("Cache-Control", "no-cache").type("application/javascript").sendFile(join(root, "public", "sw.js")); });
 app.get("/manifest.webmanifest", (_req, res) => res.type("application/manifest+json").sendFile(join(root, "public", "manifest.webmanifest")));
 app.get("/admin/photos", (_req, res) => res.sendFile(join(root, "public", "photos-admin.html")));
 app.get("/admin/reviews", (_req, res) => res.sendFile(join(root, "public", "reviews.html")));
