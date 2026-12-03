@@ -625,6 +625,9 @@
         $("app").hidden = false;
         $("err").style.display = "block";
         $("err").textContent = e.message;
+        /* signed in but no report this month (a new hire, or a test login):
+           their tasks from the office still show (3 Dec) */
+        if (window.CrewTasks) window.CrewTasks.start();
       });
   }
 
