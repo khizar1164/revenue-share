@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/static/admin.css?v=27">
+<link rel="stylesheet" href="/static/admin.css?v=28">
 </head>
 <body>
 <div id="gate">
@@ -309,15 +309,12 @@ Tyler Johnston  44.25"></textarea>
 
 </div>
 <div id="toast"></div>
-<div class="modal" id="wuModal" role="alertdialog" aria-labelledby="wuTitle" hidden>
-  <div class="box">
-    <h2 id="wuTitle">New write-up raised</h2>
-    <ul id="wuList"></ul>
-    <div class="acts">
-      <button type="button" id="wuLater">Later</button>
-      <button type="button" class="go" id="wuOpen">Open write-ups</button>
-    </div>
-  </div>
+<div id="wuPop" role="status" aria-live="polite" aria-labelledby="wuTitle">
+  <button type="button" class="x" id="wuClose" aria-label="Close">&times;</button>
+  <h2 id="wuTitle">Write-up waiting</h2>
+  <ul id="wuList"></ul>
+  <a class="go" id="wuOpen" href="/admin/writeups">Open write-ups</a>
+  <span class="bar"></span>
 </div>
 
 <script>
@@ -1420,35 +1417,45 @@ Tyler Johnston  44.25"></textarea>
   }
 
   /* ------------------------------------------------ write-up alerts --- */
-  /* Andrew, 13 November: an alert when a new notice is raised. The pop-up
-     shows notices nobody has looked at yet; the badge counts the ones still
-     waiting to be marked issued or not. */
+  /* Andrew, 13 November: an alert when a new notice is raised. Since 4 December
+     (Khizar) it is a pop-up that shows every time the page opens while any
+     write-up is still waiting to be marked issued or not, then fades by itself
+     after a few seconds (it stays while the pointer is on it). The badge
+     counts the same ones. */
   var LEVEL = { warning:"written warning", suspension:"suspension", termination:"termination" };
   function checkNotices(){
     api("/api/admin/notices/alerts").then(function(a){
       var badge = $("wuBadge");
       badge.hidden = !(a.pending > 0);
       badge.textContent = a.pending;
-      if (!a.unseen || !a.unseen.length) return;
-      $("wuList").innerHTML = a.unseen.map(function(n){
-        return "<li><b>" + esc(n.full_name) + "</b>: " + esc(LEVEL[n.level] || n.level)
-          + ", " + n.lost + " points counted for this step</li>";
+      var list = a.waiting || a.unseen || [];
+      if (!list.length) return;
+      var fresh = {};
+      (a.unseen || []).forEach(function(n){ fresh[n.id] = true; });
+      $("wuList").innerHTML = list.map(function(n){
+        return "<li>" + (fresh[n.id] ? '<span class="new">New</span> ' : "") + "<b>" + esc(n.full_name) + "</b>: "
+          + esc(LEVEL[n.level] || n.level) + ", " + n.lost + " points</li>";
       }).join("");
-      $("wuTitle").textContent = a.unseen.length === 1 ? "New write-up raised" : a.unseen.length + " new write-ups raised";
-      $("wuModal").hidden = false;
-      $("wuModal").setAttribute("data-ids", a.unseen.map(function(n){ return n.id; }).join(","));
-      $("wuOpen").focus();
+      $("wuTitle").textContent = list.length === 1 ? "1 write-up waiting" : list.length + " write-ups waiting";
+      showPop();
+      /* shown now, so it no longer counts as unseen */
+      var ids = (a.unseen || []).map(function(n){ return String(n.id); });
+      if (ids.length) api("/api/admin/notices/seen", { method:"POST", body: JSON.stringify({ ids: ids }) }).catch(function(){});
     }).catch(function(){ /* no alert is better than a broken page */ });
   }
-  function seenNotices(){
-    var ids = ($("wuModal").getAttribute("data-ids") || "").split(",").filter(Boolean);
-    $("wuModal").hidden = true;
-    return api("/api/admin/notices/seen", { method:"POST", body: JSON.stringify({ ids: ids }) }).catch(function(){});
+  var POP_MS = 8000, popTimer = null;
+  function hidePop(){ clearTimeout(popTimer); $("wuPop").className = ""; }
+  function armPop(){ clearTimeout(popTimer); popTimer = setTimeout(hidePop, POP_MS); }
+  function showPop(){
+    var p = $("wuPop");
+    p.className = "on";
+    void p.offsetWidth;                                   // restart the countdown bar
+    p.className = "on run";
+    armPop();
   }
-  $("wuLater").addEventListener("click", function(){ seenNotices(); });
-  $("wuOpen").addEventListener("click", function(){
-    seenNotices().then(function(){ location.href = "/admin/writeups"; });
-  });
+  $("wuClose").addEventListener("click", hidePop);
+  $("wuPop").addEventListener("mouseenter", function(){ clearTimeout(popTimer); $("wuPop").className = "on"; });
+  $("wuPop").addEventListener("mouseleave", function(){ if ($("wuPop").className) showPop(); });
 
   /* ------------------------------------------------------------ gate --- */
   /* Nothing on this page renders until the server says we are an admin.
