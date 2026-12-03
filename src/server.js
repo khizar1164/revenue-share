@@ -420,14 +420,15 @@ app.get("/api/me/:employeeId", wrap(async (req, res) => {
 
 /* --------------------------------------------------------------- admin ---- */
 
-/* the brain's points approvals (late trucks, late clock-ins), decided here too (Andrew, 1 Dec) */
+/* the brain's points approvals (late trucks, late clock-ins, never clocked in), decided here too (Andrew, 1 Dec) */
 app.get("/api/admin/brain-approvals", wrap(async (_req, res) => {
   const { pendingPointApprovals } = await import("./brain-approvals.js");
   res.json(await pendingPointApprovals());
 }));
 app.post("/api/admin/brain-approvals/:id", wrap(async (req, res) => {
   const { decidePointApproval } = await import("./brain-approvals.js");
-  try { res.json(await decidePointApproval(req.params.id, req.body?.yes === true)); }
+  const choice = req.body?.choice == null ? null : String(req.body.choice).slice(0, 20);
+  try { res.json(await decidePointApproval(req.params.id, req.body?.yes === true, undefined, choice)); }
   catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 }));
 

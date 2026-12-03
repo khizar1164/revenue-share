@@ -17,7 +17,16 @@
 import { query, withTransaction } from "./db.js";
 import { lockedMonthFor } from "./locks.js";
 
-const KINDS = ["truck_points", "late_points"];
+const KINDS = ["truck_points", "late_points", "absence_points"];
+
+/* scheduled but never clocked in (4 Dec 2026): the same choices and points as
+   the brain's absence_points, so a pick here writes exactly what one there does */
+export const ABSENCE = {
+  calloff: { label: "Call off", delta: -2, reason: "Call off" },
+  sameday: { label: "Same day call off", delta: -3, reason: "Same day call off" },
+  ncns:    { label: "No call no show", delta: -10, reason: "No call no show" }
+};
+const CHOICES = Object.entries(ABSENCE).map(([id, c]) => ({ id, label: `${c.label} (${c.delta})` }));
 
 export async function pendingPointApprovals() {
   const r = await query(
@@ -25,14 +34,17 @@ export async function pendingPointApprovals() {
        from company_brain.actions where status = 'pending' and kind = any($1::text[]) order by created_at`, [KINDS])
     .catch(e => { if (/company_brain/.test(e.message)) return { rows: [] }; throw e; });
   return r.rows.map(a => ({ id: Number(a.id), kind: a.kind, title: a.title, detail: a.detail, created: a.created,
-                             day: a.payload?.day || null }));
+                             day: a.payload?.day || null, ...(a.kind === "absence_points" ? { choices: CHOICES } : {}) }));
 }
 
-/** Yes or No. Returns { ok, result }; a refusal (locked month, already decided) throws. */
-export async function decidePointApproval(id, yes, who = "dashboard admin") {
+/** Yes or No. Returns { ok, result }; a refusal (locked month, already decided) throws.
+ *  A never-clocked-in approval needs a choice with its Yes. */
+export async function decidePointApproval(id, yes, who = "dashboard admin", choice = null) {
   const a = (await query(`select id, kind, payload, status from company_brain.actions where id = $1 and kind = any($2::text[])`, [Number(id), KINDS])).rows[0];
   if (!a) throw Object.assign(new Error("that approval does not exist"), { status: 404 });
   if (a.status !== "pending") throw Object.assign(new Error("that one was already decided"), { status: 409 });
+  const absent = a.kind === "absence_points" ? ABSENCE[choice] : null;
+  if (yes && a.kind === "absence_points" && !absent) throw Object.assign(new Error("pick call off, same day call off or no call no show"), { status: 400 });
   const p = a.payload || {};
   if (yes) {
     const month = await lockedMonthFor(p.day);
@@ -40,15 +52,32 @@ export async function decidePointApproval(id, yes, who = "dashboard admin") {
   }
   return withTransaction(async c => {
     const claimed = (await c.query(
-      `update company_brain.actions set status = $2, decided_by = $3, decided_at = now() where id = $1 and status = 'pending' returning id`,
-      [a.id, yes ? "done" : "declined", who])).rows[0];
+      `update company_brain.actions set status = $2, decided_by = $3, decided_at = now(),
+              payload = case when $4::text is null then payload else payload || jsonb_build_object('choice', $4::text) end
+        where id = $1 and status = 'pending' returning id`,
+      [a.id, yes ? "done" : "declined", who, yes && absent ? choice : null])).rows[0];
     if (!claimed) throw Object.assign(new Error("that one was already decided"), { status: 409 });
     if (!yes) {
-      await c.query(`update company_brain.actions set result = 'Declined on the dashboard. Nothing changed.' where id = $1`, [a.id]);
-      return { ok: true, result: "Declined. Nothing changed." };
+      const none = a.kind === "absence_points" ? "No points on the dashboard. Nothing changed." : "Declined on the dashboard. Nothing changed.";
+      await c.query(`update company_brain.actions set result = $2 where id = $1`, [a.id, none]);
+      return { ok: true, result: a.kind === "absence_points" ? "No points. Nothing changed." : "Declined. Nothing changed." };
     }
     let result;
-    if (a.kind === "truck_points") {
+    if (a.kind === "absence_points") {
+      const had = (await c.query(
+        `select 1 from point_events where employee_id = $1 and occurred_on = $2::date
+            and (reason ilike 'Call off%' or reason ilike 'Same day call off%' or reason ilike 'No call%')`, [p.employee_id, p.day])).rows[0];
+      if (had) result = "Already logged for that day; nothing changed.";
+      else {
+        const row = (await c.query(
+          `insert into point_events (employee_id, occurred_on, delta, reason, recorded_by, note)
+           values ($1, $2::date, $3, $4, 'brain', $5) returning *`,
+          [p.employee_id, p.day, absent.delta, absent.reason, `Shift ${p.scheduled}, no clock-in. Approved on the revenue dashboard`])).rows[0];
+        await c.query(`insert into company_brain.audit_log (email, action, target, before, after) values ($1, 'absence_points', $2, null, $3)`,
+          [who, `point_events ${row.id}`, JSON.stringify(row)]);
+        result = `${absent.label}: ${Math.abs(absent.delta)} points taken off.`;
+      }
+    } else if (a.kind === "truck_points") {
       let added = 0;
       for (const emp of p.employee_ids || []) {
         const had = (await c.query(`select 1 from point_events where employee_id = $1 and occurred_on = $2::date and reason ilike 'Truck not out%'`, [emp, p.day])).rows[0];
