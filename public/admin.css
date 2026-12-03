@@ -93,6 +93,25 @@ button.danger{color:var(--crit)}
   transition:opacity .18s,transform .18s;pointer-events:none;max-width:380px;z-index:50}
 #toast.on{opacity:1;transform:none}
 #toast.bad{border-left-color:var(--crit)}
+/* write-ups waiting: shows when the page opens, fades by itself (4 Dec) */
+#wuPop{position:fixed;right:18px;top:18px;width:340px;max-width:calc(100vw - 36px);background:var(--panel);
+  color:var(--ink-2);border:1px solid var(--seam);border-left:3px solid var(--crit);border-radius:12px;
+  padding:16px 18px 18px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:90;overflow:hidden;
+  opacity:0;transform:translateY(-10px);visibility:hidden;
+  transition:opacity .25s,transform .25s,visibility 0s linear .25s}
+#wuPop.on{opacity:1;transform:none;visibility:visible;transition:opacity .25s,transform .25s}
+#wuPop h2{color:var(--ink);font-family:var(--cond);font-size:19px;letter-spacing:.03em;text-transform:uppercase;margin:0 26px 8px 0}
+#wuPop ul{margin:0 0 12px;padding-left:18px;font-size:14px;line-height:1.5}
+#wuPop .new{color:var(--brand);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+#wuPop .go{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;font-weight:600;
+  font-size:13.5px;padding:7px 14px;border-radius:8px}
+#wuPop .x{position:absolute;top:8px;right:10px;background:none;border:0;color:var(--ink-3);font-size:22px;
+  line-height:1;cursor:pointer;padding:2px 6px}
+#wuPop .x:hover{color:var(--ink)}
+#wuPop .bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--crit);transform-origin:left;transform:scaleX(0)}
+#wuPop.run .bar{animation:wuBar 8s linear forwards}
+@keyframes wuBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){#wuPop,#wuPop.on{transition:none}#wuPop.run .bar{animation:none}}
 .seg{display:inline-flex;border:1px solid var(--seam);border-radius:8px;overflow:hidden;margin-left:4px}
 .seg button{border:0;border-radius:0;background:transparent;color:var(--ink-3);padding:8px 13px}
 .seg button+button{border-left:1px solid var(--seam)}

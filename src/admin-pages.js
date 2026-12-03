@@ -161,17 +161,20 @@ export function mountAdminPages(app, wrap) {
     res.json({ ok: true });
   }));
 
-  /* The pop-up on the admin page: notices nobody has looked at yet, and the
-     count still waiting for an outcome, for the badge on the header link. */
+  /* The pop-up on the admin page: notices nobody has looked at yet, and every
+     one still waiting for an outcome (the pop-up, and the badge on the header
+     link). */
   app.get("/api/admin/notices/alerts", wrap(async (_req, res) => {
     if (!await tracking()) return res.json({ tracking: false, unseen: [], pending: 0 });
     const unseen = (await query(
       `select ${NOTICE_COLS}
          from discipline_notices n join employees e on e.id = n.employee_id
         where n.seen_at is null order by n.raised_at`)).rows;
-    const pending = (await query(
-      `select count(*)::int n from discipline_notices where outcome is null`)).rows[0].n;
-    res.json({ tracking: true, unseen, pending });
+    const waiting = (await query(
+      `select ${NOTICE_COLS}
+         from discipline_notices n join employees e on e.id = n.employee_id
+        where n.outcome is null order by n.raised_at`)).rows;
+    res.json({ tracking: true, unseen, waiting, pending: waiting.length });
   }));
 
   app.post("/api/admin/notices/seen", wrap(async (req, res) => {
