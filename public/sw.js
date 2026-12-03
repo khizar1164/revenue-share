@@ -6,10 +6,16 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "Immediate Movers", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Immediate Movers", {
-    body: d.body || "", tag: d.tag || "crew", data: { url: d.url || "/me" },
-    icon: "/static/icon-192.png", badge: "/static/icon-192.png"
-  }));
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || "Immediate Movers", {
+      body: d.body || "", tag: d.tag || "crew", data: { url: d.url || "/me" },
+      icon: "/static/icon-192.png", badge: "/static/icon-192.png"
+    }),
+    /* a page already open shows the new task straight away (3 Dec) */
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (all) {
+      all.forEach(function (c) { c.postMessage({ type: "crew-tasks-changed", tag: d.tag || "" }); });
+    })
+  ]));
 });
 
 self.addEventListener("notificationclick", e => {
