@@ -187,14 +187,25 @@ export function toEvents(entries, roster) {
   return { events, unmatched: [...unmatched] };
 }
 
-/** Replace the month's tardy-log entries with these. Nothing else is touched. */
+/** Replace the month's tardy-log entries with these. Nothing else is touched.
+ *
+ * From December the company brain asks about lates and late trucks itself and
+ * writes them with a Yes (recorded_by 'brain'). A late the brain already
+ * charged is not charged again from the sheet, so the two never double up
+ * while Matthew moves off the sheet (Andrew, 2 Dec). */
 export async function applyEvents(events, period) {
   await withTransaction(async c => {
     await c.query(
       `delete from point_events
         where recorded_by = $1 and date_trunc('month', occurred_on) = $2::date`,
       [TAG, period]);
+    const brain = new Set((await c.query(
+      `select employee_id::text as id, to_char(occurred_on, 'YYYY-MM-DD') as d, case when reason ilike 'Truck not out%' then 'truck' else 'late' end as t
+         from point_events
+        where recorded_by = 'brain' and date_trunc('month', occurred_on) = $1::date
+          and (reason ilike 'Late%' or reason ilike 'Truck not out%')`, [period])).rows.map(r => `${r.id}|${r.d}|${r.t}`));
     for (const e of events) {
+      if ((e.type === "late" || e.type === "truck") && brain.has(`${e.employee_id}|${e.occurred_on}|${e.type}`)) continue;
       await c.query(
         `insert into point_events (employee_id, occurred_on, delta, reason, recorded_by)
          values ($1, $2, $3, $4, $5)`,
