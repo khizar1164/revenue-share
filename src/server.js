@@ -386,6 +386,10 @@ async function currentEmployee(req) {
   return sessionFor(readCookie(req));
 }
 
+/* Before /api/me/:employeeId, which would otherwise take /api/me/tasks and
+   /api/me/push as if "tasks" were an employee (3 Dec). */
+mountCrewTasks(app, wrap);                         // tasks from the office, on the crew's own page
+
 app.get("/api/me", wrap(async (req, res) => {
   const me = await currentEmployee(req);
   if (!me) return res.status(401).json({ error: "not signed in" });
@@ -1169,7 +1173,6 @@ app.get("/admin/writeups", (_req, res) => res.sendFile(join(root, "public", "wri
 mountAdminPages(app, wrap);
 mountConnecteamChat(app, wrap);
 mountPhotos(app, wrap);
-mountCrewTasks(app, wrap);                         // tasks from the office, on the crew's own page (3 Dec)
 mountReviewsPage(app, wrap);
 mountCrewLogin(app, wrap, { publicUrl: PUBLIC_URL });
 
