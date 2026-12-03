@@ -220,9 +220,18 @@
         .then(function () { toast("Photo added"); return load(); }).catch(function (err) { toast(err.message); });
     }
   });
-  window.addEventListener("hashchange", function () { draw(true); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && state.tasks) load(); });
+  /* fresh tasks whenever the page could be out of date: a notification came
+     in while it was open, a notification was tapped, or the person came back
+     to the app (3 Dec: a new task only showed after a manual refresh) */
+  function refresh() { if (state.tasks) load().then(function () { draw(true); }); }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "crew-tasks-changed") refresh(); });
+  window.addEventListener("hashchange", refresh);
+  window.addEventListener("focus", refresh);
+  window.addEventListener("pageshow", function (e) { if (e.persisted) refresh(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
 
   /* started by the page once the person is signed in */
+  /* pick up a newer notification worker on a phone that already has one */
+  if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration("/").then(function (r) { if (r) r.update().catch(function () {}); }).catch(function () {});
   window.CrewTasks = { start: function () { if (state.tasks) return; load(); clearInterval(state.timer); state.timer = setInterval(function () { if (!document.hidden) load(); }, 60000); } };
 })();
