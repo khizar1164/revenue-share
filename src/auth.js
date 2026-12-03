@@ -62,8 +62,11 @@ const normEmail = e => String(e ?? "").trim().toLowerCase();
  * Written once and used by both doors — the link and the session — because two
  * copies of an access rule is one of them being wrong later.
  */
+/* A "(test login)" record keeps its sign-in whatever its dates (3 Dec: testing
+   crew tasks). It stays 'left', so it is never in a month's share. */
 export const STILL_HAS_ACCESS = `
   (status = 'active'
+   or full_name ilike '%(test login)%'
    or (status = 'left'
        and ended_on is not null
        and ended_on >= (date_trunc('month', current_date) - interval '1 month')::date))`;
