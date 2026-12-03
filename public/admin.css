@@ -93,6 +93,7 @@ button.danger{color:var(--crit)}
   transition:opacity .18s,transform .18s;pointer-events:none;max-width:380px;z-index:50}
 #toast.on{opacity:1;transform:none}
 #toast.bad{border-left-color:var(--crit)}
+.ba-acts.wrap{flex-wrap:wrap;justify-content:flex-end;max-width:330px}
 /* write-ups waiting: shows when the page opens, fades by itself (4 Dec) */
 #wuPop{position:fixed;right:18px;top:18px;width:340px;max-width:calc(100vw - 36px);background:var(--panel);
   color:var(--ink-2);border:1px solid var(--seam);border-left:3px solid var(--crit);border-radius:12px;

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/static/admin.css?v=28">
+<link rel="stylesheet" href="/static/admin.css?v=29">
 </head>
 <body>
 <div id="gate">
@@ -744,19 +744,24 @@ Tyler Johnston  44.25"></textarea>
       document.title = list.length ? "(" + list.length + ") " + base : base;
       $("baList").innerHTML = list.map(function(a){
         return '<div class="ba-row"><div class="ba-txt"><b>' + esc(a.title) + '</b><div class="hint">' + esc(a.detail || "") +
-          '</div><div class="hint">' + (a.kind === "truck_points" ? "Truck not out on time" : "Late clock-in") + " · asked " + esc(a.created) + '</div></div>' +
-          '<div class="ba-acts"><button type="button" data-ba="' + a.id + '" data-yes="0">No</button>' +
-          '<button type="button" class="go" data-ba="' + a.id + '" data-yes="1">Yes</button></div></div>';
+          '</div><div class="hint">' + ({ truck_points: "Truck not out on time", late_points: "Late clock-in", absence_points: "Never clocked in" }[a.kind] || "Points") +
+          " · asked " + esc(a.created) + '</div></div>' +
+          (a.choices
+            ? '<div class="ba-acts wrap"><button type="button" data-ba="' + a.id + '" data-yes="0">No points</button>' +
+              a.choices.map(function(c){ return '<button type="button" class="go" data-ba="' + a.id + '" data-yes="1" data-choice="' + esc(c.id) + '">' + esc(c.label) + '</button>'; }).join("") + '</div></div>'
+            : '<div class="ba-acts"><button type="button" data-ba="' + a.id + '" data-yes="0">No</button>' +
+              '<button type="button" class="go" data-ba="' + a.id + '" data-yes="1">Yes</button></div></div>');
       }).join("");
     }).catch(function(){ $("pBrainAppr").hidden = true; });
   }
   document.addEventListener("click", function(e){
     var b = e.target.closest && e.target.closest("[data-ba]");
     if (!b) return;
-    var yes = b.getAttribute("data-yes") === "1";
-    if (yes && !confirm("Take the points off? It shows on the board straight away.")) return;
+    var yes = b.getAttribute("data-yes") === "1", choice = b.getAttribute("data-choice");
+    if (yes && !confirm(choice ? "Log it as " + b.textContent + "? It shows on the board straight away."
+                               : "Take the points off? It shows on the board straight away.")) return;
     b.disabled = true;
-    api("/api/admin/brain-approvals/" + b.getAttribute("data-ba"), { method: "POST", body: JSON.stringify({ yes: yes }) })
+    api("/api/admin/brain-approvals/" + b.getAttribute("data-ba"), { method: "POST", body: JSON.stringify(choice ? { yes: yes, choice: choice } : { yes: yes }) })
       .then(function(r){ toast(r.result || (yes ? "Done." : "Declined.")); return yes ? load() : loadBrainApprovals(); })
       .catch(function(err){ toast(err.message, true); loadBrainApprovals(); });
   });
