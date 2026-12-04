@@ -65,7 +65,10 @@ export function mountPhotos(app, wrap) {
     if (!m) return res.status(401).json({ error: "not signed in" });
     const jobs = (await query(
       `select j.job_ref, j.job_number, to_char(j.service_date, 'YYYY-MM-DD') as service_date,
-              array_agg(c.employee_id) as crew
+              array_agg(c.employee_id) as crew,
+              /* the customer's name so the crew picks the right job (Andrew, 2 Dec);
+                 Drive folders stay job number only */
+              (select m.customer_name from mip_jobs m where m.job_id::text = j.job_ref limit 1) as customer
          from job_crew j
          join job_crew c on c.source = j.source and c.job_ref = j.job_ref
         where j.employee_id = $1 and j.source = 'moveitpro'
@@ -197,6 +200,7 @@ export function mountPhotos(app, wrap) {
       `select u.id, u.job_number, to_char(u.service_date, 'YYYY-MM-DD') as service_date,
               to_char(u.created_at at time zone 'America/Chicago', 'YYYY-MM-DD HH24:MI') as sent,
               u.photo_count, u.note, u.drive_folder_id, e.full_name as sent_by,
+              (select m.customer_name from mip_jobs m where m.estimate_number::text = split_part(u.job_number, '-', 1) order by m.service_date desc nulls last limit 1) as customer,
               to_char(u.connecteam_posted_at at time zone 'America/Chicago', 'Mon DD HH24:MI') as connecteam_posted,
               u.connecteam_error,
               (select string_agg(x.full_name, ', ' order by x.full_name) from employees x where x.id = any(u.crew)) as crew
