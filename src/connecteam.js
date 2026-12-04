@@ -286,7 +286,7 @@ export function taskText({ name, level, lost, windowFrom, windowTo, incidents = 
     worst.length ? `<p>Biggest deductions counted:</p><ul>${worst.join("")}</ul>` : "",
     `<p>The write-up generates from the points record. Print it, go through it ` +
       `with them, and both sign.</p>`,
-    `<p><i>Raised automatically by the revenue share system.</i></p>`
+    `<p><i>Raised automatically by the Operations Hub.</i></p>`
   ].filter(Boolean).join("");
 
   return { title, description: html };

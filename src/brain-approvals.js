@@ -58,7 +58,7 @@ export async function decidePointApproval(id, yes, who = "dashboard admin", choi
       [a.id, yes ? "done" : "declined", who, yes && absent ? choice : null])).rows[0];
     if (!claimed) throw Object.assign(new Error("that one was already decided"), { status: 409 });
     if (!yes) {
-      const none = a.kind === "absence_points" ? "No points on the dashboard. Nothing changed." : "Declined on the dashboard. Nothing changed.";
+      const none = a.kind === "absence_points" ? "No points on the Operations Hub. Nothing changed." : "Declined on the Operations Hub. Nothing changed.";
       await c.query(`update company_brain.actions set result = $2 where id = $1`, [a.id, none]);
       return { ok: true, result: a.kind === "absence_points" ? "No points. Nothing changed." : "Declined. Nothing changed." };
     }
@@ -72,7 +72,7 @@ export async function decidePointApproval(id, yes, who = "dashboard admin", choi
         const row = (await c.query(
           `insert into point_events (employee_id, occurred_on, delta, reason, recorded_by, note)
            values ($1, $2::date, $3, $4, 'brain', $5) returning *`,
-          [p.employee_id, p.day, absent.delta, absent.reason, `Shift ${p.scheduled}, no clock-in. Approved on the revenue dashboard`])).rows[0];
+          [p.employee_id, p.day, absent.delta, absent.reason, `Shift ${p.scheduled}, no clock-in. Approved on the Operations Hub`])).rows[0];
         await c.query(`insert into company_brain.audit_log (email, action, target, before, after) values ($1, 'absence_points', $2, null, $3)`,
           [who, `point_events ${row.id}`, JSON.stringify(row)]);
         result = `${absent.label}: ${Math.abs(absent.delta)} points taken off.`;
@@ -85,7 +85,7 @@ export async function decidePointApproval(id, yes, who = "dashboard admin", choi
         const row = (await c.query(
           `insert into point_events (employee_id, occurred_on, delta, reason, job_number, recorded_by, note)
            values ($1, $2::date, -1, $3, $4, 'brain', $5) returning *`,
-          [emp, p.day, `Truck not out on time — ${p.minutes} min`, String(p.job || ""), `Approved on the revenue dashboard`])).rows[0];
+          [emp, p.day, `Truck not out on time — ${p.minutes} min`, String(p.job || ""), `Approved on the Operations Hub`])).rows[0];
         await c.query(`insert into company_brain.audit_log (email, action, target, before, after) values ($1, 'truck_points', $2, null, $3)`,
           [who, `point_events ${row.id}`, JSON.stringify(row)]);
         added++;
@@ -98,7 +98,7 @@ export async function decidePointApproval(id, yes, who = "dashboard admin", choi
         const row = (await c.query(
           `insert into point_events (employee_id, occurred_on, delta, reason, recorded_by, note)
            values ($1, $2::date, $3, $4, 'brain', $5) returning *`,
-          [p.employee_id, p.day, p.delta, `Late — ${p.minutes} min`, `Clocked in ${p.clocked}, shift ${p.scheduled}. Approved on the revenue dashboard`])).rows[0];
+          [p.employee_id, p.day, p.delta, `Late — ${p.minutes} min`, `Clocked in ${p.clocked}, shift ${p.scheduled}. Approved on the Operations Hub`])).rows[0];
         await c.query(`insert into company_brain.audit_log (email, action, target, before, after) values ($1, 'late_points', $2, null, $3)`,
           [who, `point_events ${row.id}`, JSON.stringify(row)]);
         result = `${Math.abs(p.delta)} ${Math.abs(p.delta) === 1 ? "point" : "points"} taken off.`;

@@ -94,7 +94,7 @@ export function mountReviewsPage(app, wrap) {
     }
     if (await inboxExists()) {
       await query(`update company_brain.review_inbox set status = 'logged', job_number = $2, crew = $3::uuid[],
-                     match_note = coalesce(match_note, '') || ' · fixed in the dashboard'
+                     match_note = coalesce(match_note, '') || ' · fixed in the Operations Hub'
                     where review_id = $1`, [row.id, job, crew]);
     }
     res.json({ ok: true, points: photo ? 3 : 1, credited: crew.length });
@@ -104,7 +104,7 @@ export function mountReviewsPage(app, wrap) {
   app.post("/api/admin/reviews/:id/ok", wrap(async (req, res) => {
     if (!(await inboxExists())) return res.json({ ok: true });
     await query(`update company_brain.review_inbox set status = 'logged',
-                   match_note = coalesce(match_note, '') || ' · marked right in the dashboard'
+                   match_note = coalesce(match_note, '') || ' · marked right in the Operations Hub'
                   where review_id = $1 and status = 'needs_check'`, [req.params.id]);
     res.json({ ok: true });
   }));
@@ -132,7 +132,7 @@ export async function writeReviewBackup(google, sheetId, period) {
   await google.ensureTab(sheetId, TAB, { rows: 400, cols: Math.max(12, header.length + 2) });
   await google.clear(sheetId, `'${TAB}'!A1:AZ400`);
   await google.write(sheetId, `'${TAB}'!A1`, [
-    [`Written by the revenue dashboard ${new Date().toLocaleString("en-US", { timeZone: "America/Chicago" })} Central. The dashboard is the main record; this tab is a backup.`],
+    [`Written by the Operations Hub ${new Date().toLocaleString("en-US", { timeZone: "America/Chicago" })} Central. The Operations Hub is the main record; this tab is a backup.`],
     [], header, ...body, totals]);
   return `${rows.length} reviews backed up to "${TAB}"`;
 }
