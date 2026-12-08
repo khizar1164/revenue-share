@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations Hub · Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/admin.css?v=30">
+<style>
+  .days{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px;margin:0 0 6px}
+  @media(max-width:700px){.days{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.days::-webkit-scrollbar{display:none}}
+  .days button{flex:0 0 auto;font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.05em;
+    color:var(--ink-3);padding:7px 11px}
+  .days button[aria-pressed="true"]{color:#1a0e05;background:var(--brand);border-color:var(--brand)}
+  .days .n{display:inline-block;min-width:18px;margin-left:5px;padding:0 5px;border-radius:9px;
+    background:var(--seam);color:var(--ink-2);font-size:11.5px;text-align:center}
+  .days .n.warn{background:rgba(250,178,25,.22);color:var(--warn)}
+  .days button[aria-pressed="true"] .n{background:rgba(0,0,0,.18);color:#1a0e05}
+  .meta{font-size:12.5px;color:var(--ink-3);margin:0 0 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .meta button{padding:4px 10px;font-size:12.5px}
+  .dayhead{font-family:var(--cond);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-2);margin:4px 0 10px}
+  .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+  @media(max-width:520px){.jobs{grid-template-columns:1fr}}
+  .job{background:var(--panel-2);border:1px solid var(--seam);border-radius:10px;padding:14px 16px}
+  .job.has-warn{box-shadow:inset 3px 0 0 var(--warn)}
+  .win{font-family:var(--cond);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+  .job .t{font-weight:700;font-size:15.5px;color:var(--ink);margin:2px 0}
+  .job .s{font-size:12.5px;color:var(--ink-3)}
+  .warns{margin:10px 0 0;padding:8px 11px;border-radius:7px;background:rgba(250,178,25,.08);
+    border:1px solid rgba(250,178,25,.25);font-size:12.5px;color:var(--warn)}
+  .route{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}
+  @media(max-width:520px){.route{grid-template-columns:1fr}}
+  .lbl{display:block;font-family:var(--cond);font-weight:700;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-3);margin-bottom:2px}
+  .addr{font-size:13px;color:var(--ink-2);text-decoration:none;border-bottom:1px dotted var(--ink-3)}
+  .addr:hover{color:var(--ink)}
+  .addr.none{border:0;color:var(--ink-3)}
+  .crew{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--seam)}
+  .truck{font-weight:600;font-size:13px;color:var(--ink);margin-bottom:5px}
+  .ppl{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+  .ppl li{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink-2)}
+  .role{font-family:var(--cond);font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--brand);margin-left:5px}
+  .shop{color:var(--ink-3);white-space:nowrap;font-size:12.5px}
+  .nobody{font-size:12.5px;color:var(--ink-3)}
+  .empty{color:var(--ink-3);font-size:14px;padding:18px 0}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>Operations Hub <em>&middot;</em> Schedule</h1>
+  <div class="mo">
+    <a class="back" href="/admin">&larr; Back to admin</a>
+  </div>
+</header>
+
+<div id="signin" class="note" hidden>You need to be signed in. <a href="/admin" style="color:var(--brand)">Sign in on the admin page</a>, then come back.</div>
+
+<div id="main" hidden>
+  <div class="panel">
+    <h2>Dispatch, next two weeks</h2>
+    <p class="dek">Every booked job in MoveitPro with its crew, trucks and shop times. This page only shows the schedule:
+      make changes in MoveitPro and they show here within about 15 minutes (a full read every hour, 6 am to 8 pm).
+      Shop time is the crew report time if the job has one, otherwise an hour before the start for the crew lead and
+      driver and 30 minutes before for movers.</p>
+    <div class="days" id="days" role="tablist" aria-label="Day"></div>
+    <div class="meta" id="meta"></div>
+    <div id="day"></div>
+  </div>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){
+    return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); };
+
+  function toast(msg, bad){
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "on" + (bad ? " bad" : "");
+    clearTimeout(t._h);
+    t._h = setTimeout(function(){ t.className = ""; }, 3200);
+  }
+  function api(path){
+    return fetch(path).then(function(r){
+      return r.json().then(function(b){
+        if (!r.ok) throw new Error(b && b.error ? b.error : "HTTP " + r.status);
+        return b;
+      });
+    });
+  }
+  function dayName(ymd, long){
+    return new Date(ymd + "T12:00:00Z").toLocaleDateString("en-US", long
+      ? { timeZone:"UTC", weekday:"long", month:"short", day:"numeric" }
+      : { timeZone:"UTC", weekday:"short", day:"numeric" });
+  }
+  function ago(iso){
+    if (!iso) return "not read yet";
+    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    return m < 2 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago";
+  }
+  function addr(a){
+    return a ? '<a class="addr" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a) +
+      '" target="_blank" rel="noopener">' + esc(a) + "</a>" : '<span class="addr none">No address</span>';
+  }
+
+  var STATE = { data: null, day: null };
+
+  function render(){
+    var d = STATE.data;
+    $("days").innerHTML = d.days.map(function(x){
+      var n = x.jobs.length, warn = x.jobs.some(function(j){ return j.warnings && j.warnings.length; });
+      return '<button type="button" role="tab" data-d="' + x.date + '" aria-pressed="' + (x.date === STATE.day) + '">' +
+        (x.date === d.today ? "Today" : esc(dayName(x.date))) +
+        (n ? '<span class="n' + (warn ? " warn" : "") + '">' + n + "</span>" : "") + "</button>";
+    }).join("");
+    $("meta").innerHTML = "From MoveitPro, read " + esc(ago(d.read_at)) + '. <button type="button" id="reload">Refresh</button>';
+    var day = d.days.filter(function(x){ return x.date === STATE.day; })[0];
+    if (!day) { $("day").innerHTML = '<div class="empty">' + esc(d.note || "No schedule read yet.") + "</div>"; return; }
+    var head = '<div class="dayhead">' + esc(dayName(day.date, true)) + " &middot; " + day.jobs.length + (day.jobs.length === 1 ? " job" : " jobs") + "</div>";
+    if (!day.jobs.length) { $("day").innerHTML = head + '<div class="empty">No jobs in MoveitPro dispatch for this day.</div>'; return; }
+    $("day").innerHTML = head + '<div class="jobs">' + day.jobs.map(function(j){
+      var facts = [j.service, j.hours ? "about " + j.hours + " h" : "", j.crew_size ? j.crew_size + " movers" : "",
+        j.truck_count ? j.truck_count + (j.truck_count === 1 ? " truck" : " trucks") : "", j.day].filter(Boolean).join(" · ");
+      var crews = (j.crews || []).map(function(c){
+        return '<div class="crew"><div class="truck">' + esc(c.trucks.length ? c.trucks.join(" + ") : "No truck picked") +
+          (c.start ? " · starts " + esc(c.start) : "") + "</div>" +
+          (c.members.length ? '<ul class="ppl">' + c.members.map(function(m){
+            return "<li><span>" + esc(m.name) + (m.role !== "Mover" ? '<span class="role">' + esc(m.role) + "</span>" : "") +
+              '</span><span class="shop">shop ' + esc(m.shop) + "</span></li>";
+          }).join("") + "</ul>" : '<div class="nobody">Nobody on this truck yet</div>') + "</div>";
+      }).join("");
+      var warns = j.warnings && j.warnings.length;
+      return '<div class="job' + (warns ? " has-warn" : "") + '">' +
+        '<div class="win">' + esc(j.window || "No arrival window") + "</div>" +
+        '<div class="t">Job #' + esc(j.number || j.invoice || "?") + (j.customer ? " · " + esc(j.customer) : "") + "</div>" +
+        '<div class="s">' + esc(facts) + (j.report ? " · crew report " + esc(j.report) : "") + "</div>" +
+        (warns ? '<div class="warns">' + j.warnings.map(function(w){ return "<div>" + esc(w) + "</div>"; }).join("") + "</div>" : "") +
+        '<div class="route"><div><span class="lbl">From</span>' + addr(j.from) + '</div><div><span class="lbl">To</span>' + addr(j.to) + "</div></div>" +
+        crews + "</div>";
+    }).join("") + "</div>";
+  }
+
+  function load(){
+    return api("/api/admin/schedule").then(function(d){
+      STATE.data = d;
+      if (!STATE.day || !d.days.some(function(x){ return x.date === STATE.day; })) STATE.day = d.today;
+      render();
+    }).catch(function(e){ toast(e.message, true); });
+  }
+
+  $("days").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-d]"); if (!b) return;
+    STATE.day = b.getAttribute("data-d");
+    render();
+    var on = $("days").querySelector('[aria-pressed="true"]');
+    if (on && on.scrollIntoView) on.scrollIntoView({ inline:"center", block:"nearest" });
+  });
+  $("meta").addEventListener("click", function(e){
+    if (e.target.id === "reload") load().then(function(){ toast("Up to date."); });
+  });
+
+  fetch("/api/admin/whoami").then(function(r){ return r.json(); }).then(function(w){
+    if (!w.admin) { $("signin").hidden = false; return; }
+    $("main").hidden = false;
+    load();
+  }).catch(function(){ toast("Can't reach the server.", true); });
+})();
+</script>
+</body>
+</html>

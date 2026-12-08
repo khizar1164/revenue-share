@@ -199,6 +199,15 @@
   @media (max-width:520px){.ct-board{padding:12px 10px 4px;margin:0 -4px 14px}.ct-card{padding:12px 12px 11px}.ct-actions .ct-btn{flex:1}}
   .ct-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--plane);padding:11px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:.2s;z-index:50;max-width:90vw}
   .ct-toast.on{opacity:1;transform:translateX(-50%)}
+  /* 8 Dec: your next jobs, from the MoveitPro dispatch */
+  .nj{border-top:1px solid var(--seam);padding:12px 0}
+  .nj:first-of-type{border-top:0;padding-top:4px}
+  .nj-when{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .nj-date{font-family:var(--cond);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+  .nj-shop{font-weight:700;font-size:14px;color:var(--brand)}
+  .nj-line{font-size:13.5px;color:var(--ink-2);margin-top:3px}
+  .nj-line b{color:var(--ink);font-weight:600}
+  .nj-small{font-size:12.5px;color:var(--ink-3);margin-top:3px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
@@ -250,6 +259,12 @@
   <div id="banner"></div>
   <!-- 3 Dec: tasks from the office; shown only when this person has one -->
   <section id="tasksBoard" class="ct-board" hidden></section>
+  <!-- 8 Dec: this person's jobs in the MoveitPro dispatch; shown only when they have one -->
+  <section id="nextJobs" class="card" hidden>
+    <h2>Your next jobs</h2>
+    <p class="dek" id="njDek">From the MoveitPro schedule. Ask the office if something looks wrong.</p>
+    <div id="njList"></div>
+  </section>
   <!-- Andrew, 19 November: job photos are sent from here now -->
   <a href="/account" id="setupLink" hidden style="display:block;margin:0 0 10px;padding:12px 14px;border-radius:12px;border:1px solid #f0762e;color:#f0762e;font-weight:600;text-decoration:none;font-size:14px">Set up a password and Face ID, so you never need an email link &rarr;</a>
   <a href="/photos" style="display:block;text-align:center;margin:0 0 14px;padding:12px;border-radius:12px;background:#f0762e;color:#1a0e05;font-weight:700;text-decoration:none;font-size:15px">Upload job photos</a>
@@ -592,6 +607,36 @@
     $("app").hidden = false;
     render(d);
     if (mode === "me" && window.CrewTasks) window.CrewTasks.start();
+    loadJobs();
+  }
+
+  /* 8 Dec: the jobs this person is on in the MoveitPro dispatch, two weeks
+     ahead. Towns only, no street addresses. Hidden when they have none. */
+  function loadJobs(){
+    var url = "/api/me/jobs" + (mode === "id" && who ? "?employee=" + encodeURIComponent(who) : "");
+    fetch(url, { credentials: "same-origin" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        var jobs = d && d.jobs || [];
+        $("nextJobs").hidden = !jobs.length;
+        if (!jobs.length) return;
+        var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+        $("njList").innerHTML = jobs.map(function(j){
+          var dt = new Date(j.date + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+          var route = j.from_town && j.to_town ? j.from_town + " to " + j.to_town : j.from_town ? "From " + j.from_town : j.to_town ? "To " + j.to_town : "";
+          var crew = (j.crew || []).map(function(m){ return esc(m.name) + (m.role !== "Mover" ? " (" + esc(m.role.toLowerCase()) + ")" : ""); }).join(", ");
+          return '<div class="nj"><div class="nj-when"><span class="nj-date">' + (j.date === today ? "Today" : esc(dt)) + "</span>" +
+            (j.shop ? '<span class="nj-shop">At the shop ' + esc(j.shop) + "</span>" : "") + "</div>" +
+            '<div class="nj-line"><b>' + esc(j.role) + "</b>" + (j.trucks && j.trucks.length ? " on " + esc(j.trucks.join(" + ")) : "") +
+            (j.window ? " · customer expects you " + esc(j.window) : "") + "</div>" +
+            '<div class="nj-line">Job #' + esc(j.number || "?") + (j.customer ? " · " + esc(j.customer) : "") + (j.service ? " · " + esc(j.service) : "") + "</div>" +
+            (route ? '<div class="nj-small">' + esc(route) + (j.hours ? " · about " + esc(j.hours) + " h" : "") + "</div>" : "") +
+            (crew ? '<div class="nj-small">With ' + crew + "</div>" : '<div class="nj-small">No one else on your truck yet</div>') +
+            (j.other_trucks && j.other_trucks.length ? '<div class="nj-small">Also on this job: ' + esc(j.other_trucks.join(", ")) + "</div>" : "") +
+            "</div>";
+        }).join("");
+      })
+      .catch(function(){ $("nextJobs").hidden = true; });
   }
 
   function showSignIn(msg, bad){
@@ -658,6 +703,7 @@
         /* signed in but no report this month (a new hire, or a test login):
            their tasks from the office still show (3 Dec) */
         if (window.CrewTasks) window.CrewTasks.start();
+        loadJobs();
       });
   }
 
