@@ -7,129 +7,194 @@
 <title>My Revenue Share</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap">
 <style>
-  /* Andrew, 21 Nov: on the phone the page stays put sideways and scrolls freely up and down. clip, not hidden, so the body never becomes its own scroll box (that is what stopped it reaching the bottom). */ html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;text-size-adjust:100%} body{overflow-x:clip}
-  /* The hidden attribute loses to any display: rule, so an element styled
-     display:flex stays on screen when told to hide. That is exactly how the
-     admin sign-in overlay stayed up after a successful sign-in. */
+  /* 8 Dec 2026 redesign: a real phone app. Black, brand orange, Montserrat for
+     numbers and headings, DM Sans for reading. Four tabs and a photo button.
+     Andrew, 21 Nov: the page stays put sideways and scrolls freely up and down. */
+  html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%;text-size-adjust:100%} body{overflow-x:clip}
+  /* The hidden attribute loses to any display: rule, so it is forced. */
   [hidden]{display:none !important}
-  /* Read on a phone in a truck cab as often as on a desk, so it is one column
-     and the type stays large. The job of this page is to answer "why is my
-     number what it is" without anyone having to ask. */
   :root{
-    --plane:#100f0d; --panel:#1a1815; --panel-2:#211e1a; --seam:#2e2a24;
+    --plane:#000; --panel:#141414; --panel-2:#1d1d1d; --seam:#2a2a2a;
     --hair:rgba(255,255,255,.07);
-    --ink:#fff; --ink-2:#c9c3b6; --ink-3:#8b857a;
-    --brand:#f0762e; --s-points:#3987e5; --s-reviews:#d95926;
-    --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
-    --sans:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --cond:"Barlow Condensed","Barlow",system-ui,sans-serif;
+    --ink:#fff; --ink-2:#cfcbc9; --ink-3:#8e8a88;
+    --brand:#FF5500; --brand-2:#FF7A33; --grey:#787576;
+    --good:#3fc27a; --warn:#fab219; --crit:#ff5b4d;
+    --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --cond:"Montserrat","DM Sans",system-ui,sans-serif;
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--plane);color:var(--ink-2);font-family:var(--sans);
-    font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
-  .page{max-width:760px;margin:0 auto;padding:0 18px 72px}
+    font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  .page{max-width:560px;margin:0 auto;padding:calc(14px + var(--safe-t)) 16px calc(118px + var(--safe-b))}
+  .num{font-family:var(--cond);font-variant-numeric:tabular-nums}
 
-  header{padding:26px 0 18px;border-bottom:1px solid var(--seam);margin-bottom:20px}
-  .who{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-  h1{font-family:var(--cond);font-weight:700;font-size:28px;letter-spacing:.05em;
-    text-transform:uppercase;color:var(--ink);margin:0}
-  .code{font-family:var(--cond);font-weight:700;font-size:17px;letter-spacing:.14em;
-    color:var(--brand);border:1px solid var(--brand);border-radius:6px;padding:2px 10px}
-  .sub{font-size:14px;color:var(--ink-3);margin-top:6px}
-  .private{font-family:var(--cond);font-weight:600;font-size:12px;letter-spacing:.16em;
-    text-transform:uppercase;color:var(--ink-3);margin-bottom:9px}
+  /* app bar */
+  .appbar{display:flex;align-items:center;gap:12px;margin:4px 0 18px}
+  .avatar{width:46px;height:46px;border-radius:15px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--brand),#B83A00);color:#fff;font-family:var(--cond);font-weight:800;font-size:16px;letter-spacing:.02em}
+  .appbar .who{flex:1;min-width:0}
+  .hello{font-size:12.5px;color:var(--ink-3)}
+  .who h1{font-family:var(--cond);font-weight:800;font-size:19px;color:var(--ink);margin:0;line-height:1.2;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .code{display:inline-block;font-family:var(--cond);font-weight:800;font-size:10.5px;letter-spacing:.14em;
+    color:var(--brand);border:1.5px solid var(--brand);border-radius:7px;padding:2px 7px;margin-top:3px}
+  .roundbtn{width:42px;height:42px;border-radius:14px;background:var(--panel);border:1px solid var(--seam);
+    display:grid;place-items:center;color:var(--ink);flex:none;text-decoration:none}
+  .roundbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
 
-  .headline{background:var(--panel);border:1px solid var(--seam);border-radius:13px;
-    padding:22px 24px;margin-bottom:16px}
-  .big{font-family:var(--cond);font-weight:700;font-size:52px;line-height:1;color:var(--brand);
-    font-variant-numeric:tabular-nums}
-  .biglabel{font-family:var(--cond);font-weight:600;font-size:13px;letter-spacing:.16em;
-    text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
-  .breakdown{display:flex;gap:26px;flex-wrap:wrap;margin-top:18px;padding-top:16px;
-    border-top:1px solid var(--seam)}
-  .bd .k{font-family:var(--cond);font-weight:600;font-size:12px;letter-spacing:.13em;
-    text-transform:uppercase;color:var(--ink-3)}
-  .bd .v{font-family:var(--cond);font-weight:700;font-size:22px;color:var(--ink);
-    font-variant-numeric:tabular-nums;line-height:1.2}
-  .bd .m{font-size:12.5px;color:var(--ink-3)}
+  /* tabs: one pane at a time */
+  .pane{display:none;animation:paneIn .28s ease-out}
+  body[data-tab="home"] .pane[data-pane="home"],body[data-tab="jobs"] .pane[data-pane="jobs"],
+  body[data-tab="points"] .pane[data-pane="points"],body[data-tab="me"] .pane[data-pane="me"]{display:block}
+  @keyframes paneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .panehead{font-family:var(--cond);font-weight:800;font-size:26px;color:var(--ink);margin:2px 2px 4px;letter-spacing:-.01em}
+  .panesub{font-size:13.5px;color:var(--ink-3);margin:0 2px 16px}
 
-  section.card{background:var(--panel);border:1px solid var(--seam);border-radius:13px;
-    padding:20px 22px;margin-bottom:16px}
-  h2{font-family:var(--cond);font-weight:700;font-size:16px;letter-spacing:.13em;
-    text-transform:uppercase;color:var(--ink-2);margin:0 0 4px}
-  .dek{font-size:13.5px;color:var(--ink-3);margin:0 0 14px}
+  .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b));z-index:40;
+    width:min(528px,calc(100% - 24px));height:68px;border-radius:24px;background:rgba(24,24,24,.86);
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid #2c2c2c;
+    display:flex;align-items:center;justify-content:space-around;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .tabbar button,.tabbar a{background:none;border:0;color:var(--ink-3);font:inherit;font-size:10.5px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 8px;cursor:pointer;text-decoration:none;min-width:54px}
+  .tabbar svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2}
+  .tabbar [aria-current="page"]{color:var(--brand)}
+  .tabbar .fab{width:56px;height:56px;border-radius:19px;background:var(--brand);color:#000;justify-content:center;
+    margin-top:-30px;box-shadow:0 12px 26px rgba(255,85,0,.45);min-width:0;padding:0}
+  .tabbar .fab svg{width:26px;height:26px}
+  .tabbar .fab:active{transform:scale(.94)}
+
+  /* hero: take home */
+  .hero{position:relative;overflow:hidden;border-radius:26px;padding:20px 20px 18px;margin-bottom:14px;color:#fff;
+    background:radial-gradient(120% 95% at 100% 0%,#FF6A1F 0%,#E64A00 34%,#7A2400 74%,#2A0D00 100%)}
+  .hero::after{content:"";position:absolute;right:-46px;bottom:-70px;width:210px;height:210px;border-radius:50%;
+    border:30px solid rgba(255,255,255,.07);pointer-events:none}
+  .biglabel{font-family:var(--cond);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+  .big{font-family:var(--cond);font-weight:900;font-size:48px;letter-spacing:-.03em;line-height:1.05;margin:6px 0 2px;color:#fff;font-variant-numeric:tabular-nums}
+  .big small{font-size:25px;opacity:.72;letter-spacing:-.01em}
+  .herosub{font-size:12.5px;color:rgba(255,255,255,.82)}
+  .breakdown{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .bd{background:rgba(0,0,0,.28);border-radius:15px;padding:10px 11px;min-width:0}
+  .bd .k{font-size:10.5px;font-weight:700;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bd .v{font-family:var(--cond);font-weight:800;font-size:16px;color:#fff;font-variant-numeric:tabular-nums;line-height:1.3}
+  .bd .m{font-size:10.5px;color:rgba(255,255,255,.66);line-height:1.3;margin-top:2px}
+  .bd.wide{grid-column:span 3;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+
+  /* section heads and cards */
+  .sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 4px 10px}
+  .sec h3{font-family:var(--cond);font-weight:800;font-size:16px;color:var(--ink);margin:0}
+  .sec button{background:none;border:0;color:var(--brand);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:0}
+  section.card{background:var(--panel);border:1px solid #1f1f1f;border-radius:22px;padding:18px;margin-bottom:12px}
+  h2{font-family:var(--cond);font-weight:800;font-size:16px;color:var(--ink);margin:0 0 4px}
+  .dek{font-size:13px;color:var(--ink-3);margin:0 0 14px;line-height:1.5}
+  .dek b{color:var(--ink-2)}
 
   table{border-collapse:collapse;width:100%;font-size:14px}
-  th{font-family:var(--cond);font-weight:600;font-size:11.5px;letter-spacing:.12em;
-    text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 10px 8px 0;
-    border-bottom:1px solid var(--seam);white-space:nowrap}
-  td{padding:9px 10px 9px 0;border-bottom:1px solid var(--hair)}
+  th{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);text-align:left;
+    padding:0 8px 8px 0;border-bottom:1px solid var(--seam);white-space:nowrap}
+  td{padding:10px 8px 10px 0;border-bottom:1px solid var(--hair);vertical-align:top}
   tbody tr:last-child td{border-bottom:0}
   td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  tfoot td{padding-top:12px;border-bottom:0;font-weight:600;color:var(--ink)}
+  td.n b,tfoot td.n{font-family:var(--cond)}
+  tfoot td{padding-top:12px;border-bottom:0;font-weight:700;color:var(--ink)}
 
-  .pill{display:inline-block;font-family:var(--cond);font-weight:700;font-size:12px;
-    letter-spacing:.09em;text-transform:uppercase;padding:2px 9px;border-radius:5px}
-  .pill.plus{color:var(--good);background:rgba(12,163,12,.15)}
-  .pill.minus{color:var(--crit);background:rgba(208,59,59,.15)}
-  .pill.warn{color:var(--warn);background:rgba(250,178,25,.15)}
+  .pill{display:inline-block;font-family:var(--cond);font-weight:800;font-size:11.5px;padding:3px 9px;border-radius:999px}
+  .pill.plus{color:var(--good);background:rgba(63,194,122,.14)}
+  .pill.minus{color:var(--crit);background:rgba(255,91,77,.14)}
+  .pill.warn{color:var(--warn);background:rgba(250,178,25,.14)}
 
-  .banner{border-left:4px solid var(--warn);background:rgba(250,178,25,.08);
-    padding:13px 16px;border-radius:0 10px 10px 0;margin-bottom:16px;font-size:14px}
-  .banner.bad{border-left-color:var(--crit);background:rgba(208,59,59,.08)}
-  .banner.ok{border-left-color:var(--good);background:rgba(12,163,12,.07)}
+  .banner{position:relative;background:var(--panel);border:1px solid #1f1f1f;border-radius:18px;
+    padding:13px 15px 13px 46px;margin-bottom:14px;font-size:13.5px;line-height:1.5}
+  .banner::before{content:"!";position:absolute;left:13px;top:13px;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;
+    font-family:var(--cond);font-weight:900;font-size:12px;background:rgba(250,178,25,.16);color:var(--warn)}
+  .banner.bad::before{background:rgba(255,91,77,.16);color:var(--crit)}
+  .banner.ok::before{content:"✓";background:rgba(63,194,122,.16);color:var(--good)}
   .banner b{color:var(--ink)}
 
-  .meter{height:13px;border-radius:7px;background:var(--panel-2);overflow:hidden;margin:12px 0 7px}
-  .meter i{display:block;height:100%;transition:width .3s}
-  .ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3)}
-  .ytdbig{font-family:var(--cond);font-weight:700;font-size:38px;line-height:1;color:var(--ink);
-    font-variant-numeric:tabular-nums;margin:4px 0 16px}
-  .standNum{font-family:var(--cond);font-weight:700;font-size:30px;line-height:1.1;color:var(--ink)}
+  /* ticket: next job */
+  .ticket{display:flex;background:var(--panel);border-radius:22px;overflow:hidden;position:relative;border:1px solid #1f1f1f}
+  .ticket .tl{width:100px;flex:none;background:var(--panel-2);padding:14px 10px;text-align:center;border-right:2px dashed var(--seam);position:relative}
+  .ticket .tl::before,.ticket .tl::after{content:"";position:absolute;right:-9px;width:16px;height:16px;border-radius:50%;background:var(--plane)}
+  .ticket .tl::before{top:-9px}.ticket .tl::after{bottom:-9px}
+  .ticket .dd{font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--brand);text-transform:uppercase}
+  .ticket .tt{font-family:var(--cond);font-weight:900;font-size:27px;line-height:1.05;margin-top:5px;color:var(--ink)}
+  .ticket .tt small{display:block;font-size:9.5px;font-weight:700;color:var(--ink-3);letter-spacing:.08em;margin-top:3px}
+  .ticket .tb{flex:1;min-width:0;padding:13px 14px}
+  .ticket .r{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ticket .j{font-family:var(--cond);font-weight:700;font-size:15px;color:var(--ink);margin:3px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .route{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2)}
+  .route i{flex:1;min-width:14px;height:2px;background:repeating-linear-gradient(90deg,var(--brand) 0 5px,transparent 5px 9px)}
+  .faces{display:flex;align-items:center;margin-top:10px}
+  .faces span{width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);margin-left:-7px;font-size:9.5px;font-weight:800;
+    display:grid;place-items:center;background:#353535;color:#fff}
+  .faces span:first-child{margin-left:0}
+  .faces span.lead{background:var(--brand)}
+  .faces em{font-style:normal;font-size:11.5px;color:var(--ink-3);margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .noticket{background:var(--panel);border:1px dashed var(--seam);border-radius:22px;padding:16px;font-size:13.5px;color:var(--ink-3);text-align:center}
 
-  .hoursbar{height:11px;border-radius:6px;background:var(--panel-2);overflow:hidden;margin:10px 0 6px}
-  .hoursbar i{display:block;height:100%}
+  /* tiles */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:var(--panel);border:1px solid #1f1f1f;border-radius:22px;padding:15px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+  .tile b{display:block;font-family:var(--cond);font-weight:800;font-size:14px;color:var(--ink);margin-top:10px}
+  .tile span{font-size:11.5px;color:var(--ink-3)}
+  .ring{--p:0;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(var(--rc,var(--brand)) calc(var(--p)*1%),#2a2a2a 0)}
+  .ring i{width:45px;height:45px;border-radius:50%;background:var(--panel);display:grid;place-items:center;
+    font-style:normal;font-family:var(--cond);font-weight:800;font-size:14px;color:var(--ink)}
+  .bignum{font-family:var(--cond);font-weight:900;font-size:34px;line-height:58px;color:var(--ink);letter-spacing:-.02em}
 
-  #err{background:var(--crit);color:#fff;padding:14px 18px;border-radius:10px;margin:20px 0;display:none}
-  .picker{background:var(--panel-2);border:1px dashed var(--seam);border-radius:10px;
-    padding:14px 16px;margin-bottom:18px}
-  .picker .lbl{font-size:12px;color:var(--warn);letter-spacing:.1em;text-transform:uppercase;
-    font-weight:600;margin-bottom:8px}
-  .picker select{font:inherit;font-size:14px;color:var(--ink);background:var(--plane);
-    border:1px solid var(--seam);border-radius:7px;padding:8px 10px;width:100%;max-width:340px}
+  .linkrow{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid #1f1f1f;border-radius:18px;
+    padding:14px 15px;margin-bottom:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
+  .linkrow svg{width:20px;height:20px;stroke:var(--brand);fill:none;stroke-width:2;flex:none}
+  .linkrow span{flex:1}
+  .linkrow::after{content:"›";color:var(--ink-3);font-size:22px;line-height:1}
+  .linkrow.accent{border-color:rgba(255,85,0,.45);background:rgba(255,85,0,.08)}
+
+  .meter{height:12px;border-radius:7px;background:var(--panel-2);overflow:hidden;margin:12px 0 7px}
+  .meter i{display:block;height:100%;border-radius:7px;transition:width .3s}
+  .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);gap:6px}
+  .ytdbig{font-family:var(--cond);font-weight:900;font-size:38px;line-height:1;color:var(--ink);letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;margin:6px 0 16px}
+  .standNum{font-family:var(--cond);font-weight:900;font-size:30px;line-height:1.1;color:var(--ink)}
+  .hoursbar{height:9px;border-radius:6px;background:var(--panel-2);overflow:hidden;margin:9px 0 4px}
+  .hoursbar i{display:block;height:100%;border-radius:6px}
+
+  #err{background:rgba(255,91,77,.12);border:1px solid rgba(255,91,77,.4);color:#ffd2cd;padding:13px 16px;border-radius:16px;margin:0 0 14px;display:none;font-size:14px}
+  .picker{background:var(--panel-2);border:1px dashed var(--seam);border-radius:16px;padding:12px 14px;margin-bottom:16px}
+  .picker .lbl{font-size:11px;color:var(--warn);letter-spacing:.1em;text-transform:uppercase;font-weight:800;margin-bottom:8px}
+  .picker select,.monthrow select{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--plane);
+    border:1px solid var(--seam);border-radius:12px;padding:10px 12px;width:100%}
 
   /* sign in */
-  .signin{max-width:440px;margin:56px auto;background:var(--panel);border:1px solid var(--seam);
-    border-radius:14px;padding:32px 30px;text-align:center}
-  .signin h2{font-family:var(--cond);font-weight:700;font-size:26px;letter-spacing:.06em;
-    text-transform:uppercase;color:var(--ink);margin:0 0 8px}
-  .signin p{font-size:15px;color:var(--ink-2);margin:0 0 22px}
-  .signin input{font:inherit;font-size:16px;color:var(--ink);background:var(--plane);
-    border:1px solid var(--seam);border-radius:9px;padding:13px 14px;width:100%;text-align:center}
+  .boot{display:none;position:fixed;inset:0;place-items:center;align-content:center;gap:14px;color:var(--ink-3);font-size:13px}
+  body:has(#app[hidden]):has(#signin[hidden]) .boot{display:grid}
+  .boot .logo{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),#B83A00);font-family:var(--cond);font-weight:900;font-size:22px;color:#fff;animation:bootp 1.2s ease-in-out infinite}
+  @keyframes bootp{50%{transform:scale(.92);opacity:.7}}
+  .signin{max-width:420px;margin:8vh auto 0;text-align:center;padding:0 4px}
+  .signin .logo{width:84px;height:84px;border-radius:26px;margin:0 auto 18px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--brand),#B83A00);font-family:var(--cond);font-weight:900;font-size:30px;color:#fff}
+  .signin h2{font-family:var(--cond);font-weight:900;font-size:28px;letter-spacing:-.01em;color:var(--ink);margin:0 0 6px}
+  .signin p{font-size:14.5px;color:var(--ink-3);margin:0 0 20px}
+  .signin input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--seam);
+    border-radius:16px;padding:15px 16px;width:100%;margin-bottom:10px}
   .signin input:focus{outline:2px solid var(--brand);outline-offset:1px}
-  .signin button{font:inherit;font-weight:700;font-size:16px;color:#1a0e05;background:var(--brand);
-    border:0;border-radius:9px;padding:14px 20px;width:100%;margin-top:12px;cursor:pointer}
-  .signin button:hover{filter:brightness(1.07)}
+  .signin button{font:inherit;font-weight:800;font-size:16px;color:#000;background:var(--brand);border:0;border-radius:16px;
+    padding:15px 20px;width:100%;margin-top:2px;cursor:pointer}
+  .signin button:active{transform:scale(.98)}
   .signin button:disabled{opacity:.55;cursor:default}
-  .signin #signinGo{background:transparent;color:var(--ink-2);border:1px solid var(--seam)}
-  .signin .msg{margin-top:18px;font-size:14.5px;line-height:1.5}
+  .signin #signinGo{background:transparent;color:var(--ink);border:1px solid var(--seam)}
+  .signin .msg{margin-top:16px;font-size:14px;line-height:1.5}
   .signin .msg.ok{color:var(--good)}
   .signin .msg.bad{color:var(--crit)}
-  .signout{background:none;border:1px solid var(--seam);color:var(--ink-3);font:inherit;
-    font-size:13px;border-radius:7px;padding:6px 12px;cursor:pointer}
-  .signout:hover{color:var(--ink-2);border-color:var(--ink-3)}
+  .signout{background:none;border:1px solid var(--seam);color:var(--ink-2);font:inherit;font-weight:600;
+    font-size:14px;border-radius:14px;padding:12px 16px;cursor:pointer;width:100%}
 
-  /* month switcher: Andrew, 12 November, flip between months on one person */
-  .monthrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
-  .monthrow label{font-family:var(--cond);font-weight:600;font-size:12px;letter-spacing:.13em;
-    text-transform:uppercase;color:var(--ink-3)}
-  .monthrow select{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--panel-2);
-    border:1px solid var(--seam);border-radius:8px;padding:7px 10px;cursor:pointer}
-  .monthrow select:focus{outline:2px solid var(--brand);outline-offset:1px}
-  .histhead{font-family:var(--cond);font-weight:700;font-size:14px;letter-spacing:.12em;
-    text-transform:uppercase;color:var(--ink-2);margin:20px 0 4px}
+  .monthrow{margin:0 0 12px}
+  .monthrow label{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px 2px}
+  .histhead{font-family:var(--cond);font-weight:800;font-size:14px;color:var(--ink);margin:20px 0 4px}
+  .private{font-size:11.5px;color:var(--ink-3);text-align:center;margin:18px 0 0}
 
   /* tasks from the office (3 Dec) */
   /* 3 Dec: the crew task board. Cards like a chat app's, a composer like Discord's. */
@@ -200,36 +265,36 @@
   .ct-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--plane);padding:11px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:.2s;z-index:50;max-width:90vw}
   .ct-toast.on{opacity:1;transform:translateX(-50%)}
   /* 8 Dec: your next jobs, from the MoveitPro dispatch */
-  .nj{border-top:1px solid var(--seam);padding:12px 0}
-  .nj:first-of-type{border-top:0;padding-top:4px}
-  .nj-when{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
-  .nj-date{font-family:var(--cond);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
-  .nj-shop{font-weight:700;font-size:14px;color:var(--brand)}
-  .nj-line{font-size:13.5px;color:var(--ink-2);margin-top:3px}
-  .nj-line b{color:var(--ink);font-weight:600}
-  .nj-small{font-size:12.5px;color:var(--ink-3);margin-top:3px}
+  #njList .ticket+.ticket{margin-top:10px}
+  .ticket .x{font-size:12px;color:var(--ink-3);margin-top:7px;line-height:1.45}
+  .ticket .x b{color:var(--ink-2);font-weight:600}
+  .ticket.today .tl{background:rgba(255,85,0,.14)}
+  .ct-board{border-radius:22px;border-top-width:3px}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
-<meta name="theme-color" content="#100f0d">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Immediate Movers">
 <script src="/static/webauthn.js"></script>
 <script src="/static/crew-tasks.js?v=3" defer></script>
 </head>
-<body>
+<body data-tab="home">
 <div class="page">
+  <div class="boot" aria-live="polite"><div class="logo">IM</div>Loading your month</div>
 
   <div class="signin" id="signin" hidden>
+    <div class="logo">IM</div>
     <h2>Your revenue share</h2>
+    <p>Immediate Movers crew app</p>
     <!-- Andrew, 20 November: Face ID or a password, the email link as the backup -->
-    <button type="button" id="fidLogin" style="width:100%;margin-bottom:14px">Sign in with Face ID</button>
+    <button type="button" id="fidLogin" style="margin-bottom:12px">Sign in with Face ID</button>
     <form id="pwLogin">
       <input type="email" id="pwEmail" placeholder="Your email" autocomplete="username" required>
       <input type="password" id="pwPass" placeholder="Password" autocomplete="current-password" required>
       <button type="submit" id="pwGo">Sign in</button>
     </form>
-    <p style="margin-top:18px">First time, or forgot your password? We'll email you a link.</p>
+    <p style="margin:22px 0 12px">First time, or forgot your password? We'll email you a link.</p>
     <form id="signinForm">
       <input type="email" id="signinEmail" placeholder="The email you gave the company"
              autocomplete="email" required>
@@ -245,81 +310,114 @@
     <select id="whoPick"></select>
   </div>
 
-  <header>
-    <p class="private">Private &mdash; never shown on the break-room TV</p>
-    <div class="who"><h1 id="name">&mdash;</h1><span class="code" id="code">&mdash;</span></div>
-    <div class="sub" id="month">&mdash;</div>
-    <div class="monthrow" id="monthRow" hidden>
-      <label for="monthPick">Month</label>
-      <select id="monthPick"></select>
+  <header class="appbar">
+    <div class="avatar" id="avatar">IM</div>
+    <div class="who">
+      <div class="hello" id="hello">Hello</div>
+      <h1 id="name">&mdash;</h1>
+      <span class="code" id="code">&mdash;</span>
     </div>
+    <a class="roundbtn" href="/photos" aria-label="Upload job photos"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></a>
   </header>
 
   <div id="err"></div>
-  <div id="banner"></div>
-  <!-- 3 Dec: tasks from the office; shown only when this person has one -->
-  <section id="tasksBoard" class="ct-board" hidden></section>
-  <!-- 8 Dec: this person's jobs in the MoveitPro dispatch; shown only when they have one -->
-  <section id="nextJobs" class="card" hidden>
-    <h2>Your next jobs</h2>
-    <p class="dek" id="njDek">From the MoveitPro schedule. Ask the office if something looks wrong.</p>
-    <div id="njList"></div>
-  </section>
-  <!-- Andrew, 19 November: job photos are sent from here now -->
-  <a href="/account" id="setupLink" hidden style="display:block;margin:0 0 10px;padding:12px 14px;border-radius:12px;border:1px solid #f0762e;color:#f0762e;font-weight:600;text-decoration:none;font-size:14px">Set up a password and Face ID, so you never need an email link &rarr;</a>
-  <a href="/photos" style="display:block;text-align:center;margin:0 0 14px;padding:12px;border-radius:12px;background:#f0762e;color:#1a0e05;font-weight:700;text-decoration:none;font-size:15px">Upload job photos</a>
 
-  <div class="headline">
-    <div class="biglabel">Take home this month</div>
-    <div class="big" id="take">$0.00</div>
-    <div class="breakdown" id="breakdown"></div>
+  <!-- HOME -->
+  <div class="pane" data-pane="home">
+    <div id="banner"></div>
+    <!-- 3 Dec: tasks from the office; shown only when this person has one -->
+    <section id="tasksBoard" class="ct-board" hidden></section>
+    <a href="/account" id="setupLink" class="linkrow accent" hidden><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Set up a password and Face ID, so you never need an email link</span></a>
+
+    <div class="hero">
+      <div class="biglabel" id="heroLabel">Take home this month</div>
+      <div class="big" id="take">$0.00</div>
+      <div class="herosub" id="heroSub"></div>
+      <div class="breakdown" id="breakdown"></div>
+    </div>
+
+    <div class="sec"><h3>Your next job</h3><button type="button" data-go="jobs" id="allJobsBtn" hidden>All jobs</button></div>
+    <div id="ticket"><div class="noticket">No jobs on the schedule for you yet. They show here as soon as the office puts you on one.</div></div>
+
+    <div class="sec"><h3>This month</h3><button type="button" data-go="points">Details</button></div>
+    <div class="tiles">
+      <button type="button" class="tile" data-go="me" id="tileHours"><div class="ring"><i>0</i></div><b>0 hours</b><span>&nbsp;</span></button>
+      <button type="button" class="tile" data-go="points" id="tilePoints"><div class="bignum">15</div><b>Points left</b><span>&nbsp;</span></button>
+    </div>
+    <p class="private">Private. Never shown on the break-room TV.</p>
   </div>
 
-  <section class="card" id="ytdCard" hidden>
-    <h2>Earned this year</h2>
-    <p class="dek" id="ytdDek"></p>
-    <div class="ytdbig" id="ytdTake">$0.00</div>
-    <table id="ytdTbl"></table>
-  </section>
+  <!-- JOBS -->
+  <div class="pane" data-pane="jobs">
+    <h2 class="panehead">Your jobs</h2>
+    <p class="panesub" id="njDek">The next two weeks, from the MoveitPro schedule. Ask the office if something looks wrong.</p>
+    <!-- 8 Dec: this person's jobs in the MoveitPro dispatch -->
+    <section id="nextJobs" hidden><div id="njList"></div></section>
+    <div class="noticket" id="njEmpty">No jobs on the schedule for you in the next two weeks.</div>
+  </div>
 
-  <section class="card">
-    <h2>Your points this month</h2>
-    <p class="dek">Everyone starts at 15. A second job in a day earns <b>+1</b> and is added automatically from the schedule &mdash; you don't have to log it. Where a manager has left a note on an entry, you'll see it under the entry.</p>
-    <table id="ledger"></table>
-  </section>
+  <!-- POINTS -->
+  <div class="pane" data-pane="points">
+    <h2 class="panehead">Points and reviews</h2>
+    <p class="panesub">Why your number is what it is, line by line.</p>
+    <section class="card">
+      <h2>Your points this month</h2>
+      <p class="dek">Everyone starts at 15. A second job in a day earns <b>+1</b> and is added automatically from the schedule, so you don't have to log it. Where a manager has left a note on an entry, you'll see it under the entry.</p>
+      <table id="ledger"></table>
+    </section>
+    <section class="card">
+      <h2>Your reviews this month</h2>
+      <p class="dek">Every mover on the job gets the full value. It isn't split between you.</p>
+      <table id="reviews"></table>
+    </section>
+    <section class="card" id="adjCard">
+      <h2>Extras and deductions</h2>
+      <p class="dek">Paid on top of your share, or charged to you alone. Nobody else sees these.</p>
+      <table id="adj"></table>
+    </section>
+    <section class="card">
+      <h2 id="standHead">Standing</h2>
+      <div class="standNum" id="standNum">0 points lost</div>
+      <div class="meter" id="meter"></div>
+      <div class="ticks" id="ticks"></div>
+      <p style="font-size:13.5px;margin:14px 0 0" id="standNote"></p>
+      <div class="histhead">What makes up this number</div>
+      <p class="dek" id="histDek"></p>
+      <table id="hist"></table>
+    </section>
+  </div>
 
-  <section class="card" id="adjCard">
-    <h2>Extras and deductions</h2>
-    <p class="dek">Paid on top of your share, or charged to you alone. Nobody else sees these.</p>
-    <table id="adj"></table>
-  </section>
-
-  <section class="card">
-    <h2>Your reviews this month</h2>
-    <p class="dek">Every mover on the job gets the full value &mdash; it isn't split between you.</p>
-    <table id="reviews"></table>
-  </section>
-
-  <section class="card">
-    <h2 id="standHead">Standing &mdash; rolling 60 days</h2>
-    <div class="standNum" id="standNum">0 points lost</div>
-    <div class="meter" id="meter"></div>
-    <div class="ticks" id="ticks"><span>0</span><span>15 · warning</span><span>30 · suspension</span><span>45 · termination</span></div>
-    <p style="font-size:13.5px;margin:14px 0 0" id="standNote"></p>
-    <div class="histhead">What makes up this number</div>
-    <p class="dek" id="histDek"></p>
-    <table id="hist"></table>
-  </section>
-
-  <section class="card">
-    <h2>Eligibility</h2>
-    <table id="elig"></table>
-  </section>
-
-  <div style="text-align:center;margin-top:26px">
+  <!-- ME -->
+  <div class="pane" data-pane="me">
+    <h2 class="panehead">You</h2>
+    <p class="panesub" id="month">&mdash;</p>
+    <div class="monthrow" id="monthRow" hidden>
+      <label for="monthPick">Month shown</label>
+      <select id="monthPick"></select>
+    </div>
+    <section class="card">
+      <h2>Eligibility</h2>
+      <table id="elig"></table>
+    </section>
+    <section class="card" id="ytdCard" hidden>
+      <h2>Earned this year</h2>
+      <p class="dek" id="ytdDek"></p>
+      <div class="ytdbig" id="ytdTake">$0.00</div>
+      <table id="ytdTbl"></table>
+    </section>
+    <a class="linkrow" href="/photos"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Upload job photos</span></a>
+    <a class="linkrow" id="settingsLink" href="/account" hidden><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Password and Face ID</span></a>
     <button class="signout" id="signout" hidden>Sign out</button>
-    <a class="signout" id="settingsLink" href="/account" hidden style="text-decoration:none;margin-left:8px">Password &amp; Face ID</a>
+    <p class="private">Private. Never shown on the break-room TV.</p>
   </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="Sections">
+    <button type="button" data-go="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button type="button" data-go="jobs"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Jobs</button>
+    <a class="fab" href="/photos" aria-label="Upload job photos"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></a>
+    <button type="button" data-go="points"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Points</button>
+    <button type="button" data-go="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Me</button>
+  </nav>
 
   </div>
 </div>
@@ -383,9 +481,39 @@
     buildMonths(d);
     var p = String(d.period).split("-");
     $("month").textContent = MONTHS[Number(p[1])-1] + " " + p[0] +
-      " · you are shown as " + d.code_name + " on the break-room screen this month. It changes on the 1st of every month: sign in to see your new one.";
+      ". You are shown as " + d.code_name + " on the break-room screen this month. It changes on the 1st of every month: sign in to see your new one.";
 
-    $("take").textContent = usd(d.take_home);
+    /* app bar and hero (8 Dec redesign) */
+    $("avatar").textContent = initials(d.full_name);
+    var hr = Number(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false })) % 24;
+    $("hello").textContent = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+    var nowYm = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }).slice(0, 7);
+    var thisMonth = String(d.period).slice(0, 7) === nowYm;
+    $("heroLabel").textContent = "Take home · " + MONTHS[Number(p[1])-1] + (thisMonth ? "" : " " + p[0]);
+    var cents = usd(d.take_home).split(".");
+    $("take").innerHTML = esc(cents[0]) + "<small>." + esc(cents[1] || "00") + "</small>";
+    if (thisMonth) {
+      var nowD = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Chicago" }));
+      var left = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate() - nowD.getDate();
+      $("heroSub").textContent = (d.paid ? "You're sharing this month" : "Not sharing yet this month") + " · " + (left === 0 ? "last day of the month" : left + (left === 1 ? " day" : " days") + " left");
+    } else {
+      $("heroSub").textContent = d.paid ? "You shared in this month" : "You didn't share in this month";
+    }
+    /* tiles: hours toward the minimum, and points left */
+    var hp = Math.max(0, Math.min(100, Math.round((d.hours / MIN) * 100)));
+    var ring = $("tileHours").querySelector(".ring");
+    ring.style.setProperty("--p", hp);
+    ring.style.setProperty("--rc", d.hours_ok ? "var(--good)" : "var(--brand)");
+    ring.querySelector("i").textContent = hp + "%";
+    $("tileHours").querySelector("b").textContent = (Math.round(d.hours * 10) / 10) + " of " + MIN + " hours";
+    $("tileHours").querySelector("span").textContent = d.hours_ok ? "Qualified this month"
+      : d.part_time ? "Part time, " + Math.round(d.part_factor * 100) + "% share"
+      : (d.part_time_min && d.hours < d.part_time_min)
+        ? (Math.round((d.part_time_min - d.hours) * 10) / 10) + " to go for part time (" + d.part_time_min + ")"
+      : (Math.round((MIN - d.hours) * 10) / 10) + " to go to qualify";
+    $("tilePoints").querySelector(".bignum").textContent = d.points;
+    $("tilePoints").querySelector(".bignum").style.color = d.points > 10 ? "" : d.points > 0 ? "var(--warn)" : "var(--crit)";
+    $("tilePoints").querySelector("span").textContent = d.review_points + (d.review_points === 1 ? " review point" : " review points");
 
     /* the year so far — this person only */
     var y = d.ytd;
@@ -425,9 +553,11 @@
     ];
     if (d.bonuses)    bits.push(["Extras", "+" + usd(d.bonuses), "paid on top"]);
     if (d.deductions) bits.push(["Deductions", "−" + usd(d.deductions), "charged to you"]);
-    $("breakdown").innerHTML = bits.map(function(b){
-      return '<div class="bd"><div class="k">'+esc(b[0])+'</div><div class="v">'+esc(b[1])+
-             '</div><div class="m">'+esc(b[2])+'</div></div>';
+    $("breakdown").innerHTML = bits.map(function(b, i){
+      return i > 2
+        ? '<div class="bd wide"><div><div class="k">'+esc(b[0])+'</div><div class="m">'+esc(b[2])+'</div></div><div class="v">'+esc(b[1])+'</div></div>'
+        : '<div class="bd"><div class="k">'+esc(b[0])+'</div><div class="v">'+esc(b[1])+
+          '</div><div class="m">'+esc(b[2])+'</div></div>';
     }).join("");
 
     /* the one thing this page exists to explain */
@@ -611,7 +741,31 @@
   }
 
   /* 8 Dec: the jobs this person is on in the MoveitPro dispatch, two weeks
-     ahead. Towns only, no street addresses. Hidden when they have none. */
+     ahead. Towns only, no street addresses. The next one is the ticket on
+     Home; every one is on the Jobs tab. */
+  function initials(n){ return String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(function(w){ return w[0]; }).join("").toUpperCase(); }
+  function ticketHtml(j, today, full){
+    var dt = new Date(j.date + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", day: "numeric" });
+    var m = /^(\d{1,2}:\d{2})\s*(am|pm)$/i.exec(j.shop || "");
+    var lead = (j.crew || []).filter(function(c){ return c.role !== "Mover"; })[0];
+    var faces = (j.crew || []).slice(0, 5).map(function(c){
+      return '<span class="' + (c.role !== "Mover" ? "lead" : "") + '" title="' + esc(c.name) + '">' + esc(initials(c.name)) + "</span>";
+    }).join("");
+    var from = j.from_town || "", to = j.to_town || "";
+    return '<div class="ticket' + (j.date === today ? " today" : "") + '">' +
+      '<div class="tl"><div class="dd">' + (j.date === today ? "Today" : esc(dt)) + "</div>" +
+        '<div class="tt">' + (m ? esc(m[1]) : "--") + "<small>" + (m ? esc(m[2].toUpperCase()) + " · AT THE SHOP" : "SHOP TIME TBC") + "</small></div></div>" +
+      '<div class="tb"><div class="r">' + esc(j.role) + (j.trucks && j.trucks.length ? " · " + esc(j.trucks.join(" + ")) : "") + " · #" + esc(j.number || "?") + "</div>" +
+        '<div class="j">' + esc(j.customer || j.service || "Job") + "</div>" +
+        (from || to ? '<div class="route">' + esc(from || "?") + " <i></i> " + esc(to || "?") + "</div>" : "") +
+        (faces ? '<div class="faces">' + faces + "<em>" + (lead ? esc(lead.name.split(" ")[0]) + " is " + esc(lead.role.toLowerCase()) : "With you on the truck") + "</em></div>"
+               : '<div class="x">No one else on your truck yet</div>') +
+        (full ? '<div class="x">' + (j.window ? "Customer expects you <b>" + esc(j.window) + "</b>" : "") +
+                  (j.hours ? (j.window ? " · " : "") + "about " + esc(j.hours) + " h" : "") +
+                  (j.service ? (j.window || j.hours ? " · " : "") + esc(j.service) : "") +
+                  (j.other_trucks && j.other_trucks.length ? "<br>Also on this job: " + esc(j.other_trucks.join(", ")) : "") + "</div>" : "") +
+      "</div></div>";
+  }
   function loadJobs(){
     var url = "/api/me/jobs" + (mode === "id" && who ? "?employee=" + encodeURIComponent(who) : "");
     fetch(url, { credentials: "same-origin" })
@@ -619,25 +773,38 @@
       .then(function(d){
         var jobs = d && d.jobs || [];
         $("nextJobs").hidden = !jobs.length;
-        if (!jobs.length) return;
+        $("njEmpty").hidden = !!jobs.length;
+        $("allJobsBtn").hidden = jobs.length < 2;
+        if ($("allJobsBtn")) $("allJobsBtn").textContent = "All " + jobs.length + " jobs";
+        if (!jobs.length) {
+          $("ticket").innerHTML = '<div class="noticket">No jobs on the schedule for you yet. They show here as soon as the office puts you on one.</div>';
+          return;
+        }
         var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-        $("njList").innerHTML = jobs.map(function(j){
-          var dt = new Date(j.date + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
-          var route = j.from_town && j.to_town ? j.from_town + " to " + j.to_town : j.from_town ? "From " + j.from_town : j.to_town ? "To " + j.to_town : "";
-          var crew = (j.crew || []).map(function(m){ return esc(m.name) + (m.role !== "Mover" ? " (" + esc(m.role.toLowerCase()) + ")" : ""); }).join(", ");
-          return '<div class="nj"><div class="nj-when"><span class="nj-date">' + (j.date === today ? "Today" : esc(dt)) + "</span>" +
-            (j.shop ? '<span class="nj-shop">At the shop ' + esc(j.shop) + "</span>" : "") + "</div>" +
-            '<div class="nj-line"><b>' + esc(j.role) + "</b>" + (j.trucks && j.trucks.length ? " on " + esc(j.trucks.join(" + ")) : "") +
-            (j.window ? " · customer expects you " + esc(j.window) : "") + "</div>" +
-            '<div class="nj-line">Job #' + esc(j.number || "?") + (j.customer ? " · " + esc(j.customer) : "") + (j.service ? " · " + esc(j.service) : "") + "</div>" +
-            (route ? '<div class="nj-small">' + esc(route) + (j.hours ? " · about " + esc(j.hours) + " h" : "") + "</div>" : "") +
-            (crew ? '<div class="nj-small">With ' + crew + "</div>" : '<div class="nj-small">No one else on your truck yet</div>') +
-            (j.other_trucks && j.other_trucks.length ? '<div class="nj-small">Also on this job: ' + esc(j.other_trucks.join(", ")) + "</div>" : "") +
-            "</div>";
-        }).join("");
+        $("ticket").innerHTML = ticketHtml(jobs[0], today, true);
+        $("njList").innerHTML = jobs.map(function(j){ return ticketHtml(j, today, true); }).join("");
       })
       .catch(function(){ $("nextJobs").hidden = true; });
   }
+
+  /* the four tabs: Home, Jobs, Points, Me. The address keeps the tab, so a
+     refresh or Back stays put. */
+  var TABS = ["home", "jobs", "points", "me"];
+  function showTab(t, push){
+    if (TABS.indexOf(t) < 0) t = "home";
+    document.body.setAttribute("data-tab", t);
+    Array.prototype.forEach.call(document.querySelectorAll("#tabbar [data-go]"), function(b){
+      if (b.getAttribute("data-go") === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    if (push) history.replaceState(null, "", location.pathname + location.search + (t === "home" ? "" : "#" + t));
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-go]"); if (!b) return;
+    showTab(b.getAttribute("data-go"), true);
+  });
+  window.addEventListener("hashchange", function(){ showTab(location.hash.slice(1)); });
+  showTab(location.hash.slice(1));
 
   function showSignIn(msg, bad){
     $("app").hidden = true;

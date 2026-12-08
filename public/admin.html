@@ -6,8 +6,9 @@
 <title>Operations Hub · Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/static/admin.css?v=30">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="/static/admin.css?v=31">
+<script src="/static/hub-nav.js?v=1"></script>
 </head>
 <body>
 <div id="gate">
@@ -22,7 +23,7 @@
 <div class="page" id="adminPage" hidden>
 
 <header>
-  <h1>Operations Hub <em>&middot;</em> Admin</h1>
+  <h1>Overview</h1>
   <div class="mo">
     <label for="monthBtn" style="margin:0">Month</label>
     <div class="mp">
@@ -53,6 +54,11 @@
 </header>
 
 <div class="stats" id="stats"></div>
+<!-- 8 Dec: the overview, who is ahead and what is waiting on a person -->
+<div class="ov" id="ov" hidden>
+  <div class="panel"><h2>Leaderboard <small id="lbNote"></small></h2><div id="lbList"></div></div>
+  <div class="panel"><h2>Needs you <small id="nyNote"></small></h2><div id="nyList"></div></div>
+</div>
 <div id="gateNote"></div>
 <!-- Andrew, 17 November: lock a finished month so nothing in it is changed by mistake. -->
 <div id="lockBar"></div>
@@ -366,9 +372,11 @@ Tyler Johnston  44.25"></textarea>
       stat("Sharing", d.counts.qualified + " of " + d.counts.roster,
            waived ? minH(d) + "-hour minimum waived"
              : (d.counts.part_time ? d.counts.part_time + " part time, " : "")
-               + d.counts.short + " short of " + (d.part_time_min || minH(d)) + " hours") +
+               + d.counts.short + " short of " + (d.part_time_min || minH(d)) + " hours",
+           d.counts.roster ? d.counts.qualified / d.counts.roster : null) +
       (d.forfeited > 0 ? stat("Redistributed", usd(d.forfeited), d.counts.forfeited + " forfeited") : "");
 
+    setNeed("hrs", (!waived && d.hours_entered === 0) ? { c: "y", t: "No hours entered for this month", s: "Nobody is paid until the Connecteam hours are in." } : null);
     var notes = "";
     if (waived) {
       notes += '<div class="note ok"><b>The ' + minH(d) + '-hour minimum is waived for this month.</b> '
@@ -391,9 +399,65 @@ Tyler Johnston  44.25"></textarea>
     }
     $("gateNote").innerHTML = notes;
   }
-  function stat(k,v,m){
+  /* ---------------------------------------------------- overview (8 Dec) --- */
+  /* Who is ahead this month, by take-home, and what is waiting on a person.
+     Both read numbers the page already loads; nothing new is worked out here. */
+  function initialsOf(n){
+    var p = String(n || "").trim().split(/\s+/);
+    return ((p[0] || "").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase() || "?";
+  }
+  function renderBoard(d){
+    $("ov").hidden = false;
+    var paid = d.rows.filter(function(p){ return p.paid; })
+      .sort(function(a, b){ return b.take_home - a.take_home || b.points - a.points; });
+    /* early in a month nobody has the hours yet: rank by points so the panel still says who is ahead */
+    var byPts = !paid.length;
+    var list = byPts ? d.rows.filter(function(p){ return !p.gone && p.status === "active"; })
+      .sort(function(a, b){ return (b.points + b.review_points) - (a.points + a.review_points) || b.hours - a.hours; }) : paid;
+    $("lbNote").textContent = !list.length ? "" : byPts ? "Nobody sharing yet, ranked by points and reviews"
+      : "Top " + Math.min(5, paid.length) + " of " + paid.length + " sharing";
+    $("lbList").innerHTML = list.length ? list.slice(0, 5).map(function(p, i){
+      return '<div class="lr"><span class="rk">' + (i + 1) + '</span><span class="av">' + esc(initialsOf(p.full_name)) + '</span>'
+        + '<div class="nm"><b>' + esc(p.full_name) + '</b><span>' + esc(p.code_name) + '</span></div>'
+        + '<span class="pt">' + p.points + ' pts · ' + p.review_points + ' rev</span>'
+        + '<span class="th">' + (byPts ? (Math.round(p.hours * 10) / 10) + " h" : usd(p.take_home)) + '</span></div>';
+    }).join("")
+    : '<p class="hint" style="margin:6px 0 0">Nobody on the roster yet this month.</p>';
+  }
+  var NEEDS = {};
+  var NEED_ORDER = { r: 0, y: 1, gr: 2 };
+  function setNeed(key, item){
+    if (item) NEEDS[key] = item; else delete NEEDS[key];
+    var list = Object.keys(NEEDS).map(function(k){ return NEEDS[k]; })
+      .sort(function(a, b){ return NEED_ORDER[a.c] - NEED_ORDER[b.c]; });
+    var open = list.filter(function(x){ return x.c !== "gr"; }).length;
+    $("nyNote").textContent = open ? open + " open" : "";
+    $("nyList").innerHTML = list.length ? list.map(function(x){
+      var tag = x.href ? 'a href="' + x.href + '"' : "div";
+      return '<' + tag + ' class="al"><span class="dot ' + x.c + '"></span><div><b>' + esc(x.t) + '</b><span>' + esc(x.s) + '</span></div></' + (x.href ? "a" : "div") + '>';
+    }).join("")
+    : '<div class="al"><span class="dot gr"></span><div><b>Nothing waiting on you</b><span>Write-ups, approvals, reviews and the schedule are all clear.</span></div></div>';
+  }
+  /* jobs in the next three days with nobody on them, from the MoveitPro schedule */
+  function loadCrewGaps(){
+    api("/api/admin/schedule").then(function(s){
+      var days = (s.days || []).slice(0, 3), n = 0, first = null;
+      days.forEach(function(d){
+        d.jobs.forEach(function(j){
+          var staffed = (j.crews || []).some(function(c){ return c.members && c.members.length; });
+          if (!staffed){ n++; if (!first) first = d.date; }
+        });
+      });
+      setNeed("crew", n ? { c: "y", href: "/admin/schedule",
+        t: n + (n === 1 ? " job has" : " jobs have") + " no crew yet",
+        s: "In the next three days, the first on " + new Date(first + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }) + ". Crews are assigned in MoveitPro." } : null);
+    }).catch(function(){});
+  }
+  function stat(k,v,m,bar){
     return '<div class="stat"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+
-           '</div><div class="m">'+esc(m)+'</div></div>';
+           '</div><div class="m">'+esc(m)+'</div>'
+           + (bar == null ? "" : '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,Math.round(bar*100)))+'%"></i></div>')
+           + '</div>';
   }
 
   function renderPool(d){
@@ -665,6 +729,9 @@ Tyler Johnston  44.25"></textarea>
     STATE.locks = locks || [];
     var past = STATE.month && STATE.month < thisMonth;
     var locked = lockedHere(STATE.locks);
+    var mName = monthName(STATE.month + "-01");
+    setNeed("lock", !past ? null : locked ? { c: "gr", t: mName + " is locked", s: "Final. Nothing in it can change." }
+      : { c: "y", href: "#lockBar", t: mName + " is still open", s: "Lock it once it is final, so nobody changes it by mistake." });
     document.body.classList.toggle("is-locked", locked);
     if (!past){ $("lockBar").innerHTML = ""; return; }
     var name = esc(monthName(STATE.month + "-01"));
@@ -740,6 +807,7 @@ Tyler Johnston  44.25"></textarea>
       p.hidden = !list.length;
       p.classList.toggle("waiting", list.length > 0);
       $("baCount").textContent = list.length || "";
+      setNeed("ba", list.length ? { c: "r", href: "#pBrainAppr", t: list.length + (list.length === 1 ? " approval" : " approvals") + " waiting for a Yes", s: "Late trucks and late clock-ins from the brain." } : null);
       /* the count in the tab title too, so it shows from another tab */
       var base = document.title.replace(/^\(\d+\) /, "");
       document.title = list.length ? "(" + list.length + ") " + base : base;
@@ -793,11 +861,11 @@ Tyler Johnston  44.25"></textarea>
       document.querySelectorAll(".minH").forEach(function(el){ el.textContent = minH(r[0]); });
       boardLink();
       if (ytdView) {
-        renderYtd(r[1]);
+        renderYtd(r[1]); $("ov").hidden = true;
       } else {
         $("rosterTitle").textContent = "Roster";
         $("rosterDek").innerHTML = 'Anyone set up in the Operations group in Connecteam is added here automatically. Mark someone <b>Left, no notice</b> and their share is forfeited and spread across everyone still working.';
-        renderStats(r[0]); renderPool(r[0]); renderRoster(r[0]);
+        renderStats(r[0]); renderPool(r[0]); renderRoster(r[0]); renderBoard(r[0]);
       }
     }).catch(fail);
     loadSignIns(); loadDuplicates();
@@ -1434,6 +1502,7 @@ Tyler Johnston  44.25"></textarea>
       var badge = $("wuBadge");
       badge.hidden = !(a.pending > 0);
       badge.textContent = a.pending;
+      setNeed("wu", a.pending > 0 ? { c: "r", href: "/admin/writeups", t: a.pending + (a.pending === 1 ? " write-up" : " write-ups") + " waiting", s: "Mark each one given or not given." } : null);
       var list = a.waiting || a.unseen || [];
       if (!list.length) return;
       var fresh = {};
@@ -1472,10 +1541,13 @@ Tyler Johnston  44.25"></textarea>
     load();
     loadRules();
     checkNotices();
+    loadCrewGaps();
+    if (window.hubRailRefresh) window.hubRailRefresh();
     /* Reviews the brain could not place (Andrew, 21 Nov): a red count like Write-ups. */
     api("/api/admin/reviews-log/badge").then(function(b){
       $("rvBadge").hidden = !(b.needs > 0);
       $("rvBadge").textContent = b.needs;
+      setNeed("rv", b.needs > 0 ? { c: "y", href: "/admin/reviews", t: b.needs + (b.needs === 1 ? " review" : " reviews") + " the brain could not place", s: "Pick who gets the credit." } : null);
     }).catch(function(){});
     api("/api/admin/tv-link").then(function(t){ STATE.tv = t.path; boardLink(); })
       .catch(function(){ /* no TV token set: the button stays hidden */ });

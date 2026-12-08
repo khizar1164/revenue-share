@@ -6,8 +6,9 @@
 <title>Operations Hub · Reviews</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/static/admin.css?v=30">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="/static/admin.css?v=31">
+<script src="/static/hub-nav.js?v=1"></script>
 <style>
   .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:26px 0 18px;border-bottom:1px solid var(--seam);margin-bottom:18px}
   .top h1{margin:0}
@@ -15,7 +16,7 @@
   .btnl{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:600;font-size:14px;color:var(--ink);background:var(--panel-2);
     border:1px solid var(--seam);border-radius:9px;padding:8px 13px;text-decoration:none;cursor:pointer}
   .btnl:hover{border-color:var(--ink-3)}
-  .btnl.brand{background:var(--brand);border-color:var(--brand);color:#1a0e05}
+  .btnl.brand{background:var(--brand);border-color:var(--brand);color:#fff}
 
   /* month bar */
   .monthbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
@@ -25,7 +26,7 @@
   .monthbar .chips{margin-left:6px}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chip{font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--seam);background:transparent;color:var(--ink-2);cursor:pointer}
-  .chip.on{background:var(--brand);border-color:var(--brand);color:#1a0e05;font-weight:700}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
 
   /* summary */
   .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
@@ -76,7 +77,7 @@
   .fix input[type=text]{width:130px}
   .crewpick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
   .crewpick button{font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--seam);background:transparent;color:var(--ink-2);cursor:pointer}
-  .crewpick button.on{background:var(--brand);border-color:var(--brand);color:#1a0e05;font-weight:700}
+  .crewpick button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
   #toast.show{opacity:1;transform:none}
 
   @media (max-width:760px){
@@ -89,7 +90,7 @@
 <body>
 <div class="page">
   <div class="top">
-    <h1>Operations Hub <em>&middot;</em> Reviews</h1>
+    <h1>Reviews</h1>
     <div class="acts">
       <a class="btnl" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>Review Log sheet &#8599;</a>
       <a class="btnl" href="/admin">&larr; Admin</a>
