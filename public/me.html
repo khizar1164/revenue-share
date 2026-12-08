@@ -170,11 +170,10 @@
   /* sign in */
   .boot{display:none;position:fixed;inset:0;place-items:center;align-content:center;gap:14px;color:var(--ink-3);font-size:13px}
   body:has(#app[hidden]):has(#signin[hidden]) .boot{display:grid}
-  .boot .logo{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),#B83A00);font-family:var(--cond);font-weight:900;font-size:22px;color:#fff;animation:bootp 1.2s ease-in-out infinite}
+  .boot .logo{width:96px;height:96px;object-fit:contain;animation:bootp 1.2s ease-in-out infinite}
   @keyframes bootp{50%{transform:scale(.92);opacity:.7}}
   .signin{max-width:420px;margin:8vh auto 0;text-align:center;padding:0 4px}
-  .signin .logo{width:84px;height:84px;border-radius:26px;margin:0 auto 18px;display:grid;place-items:center;
-    background:linear-gradient(135deg,var(--brand),#B83A00);font-family:var(--cond);font-weight:900;font-size:30px;color:#fff}
+  .signin .logo{display:block;width:120px;height:120px;object-fit:contain;margin:0 auto 14px}
   .signin h2{font-family:var(--cond);font-weight:900;font-size:28px;letter-spacing:-.01em;color:var(--ink);margin:0 0 6px}
   .signin p{font-size:14.5px;color:var(--ink-3);margin:0 0 20px}
   .signin input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--seam);
@@ -281,10 +280,10 @@
 </head>
 <body data-tab="home">
 <div class="page">
-  <div class="boot" aria-live="polite"><div class="logo">IM</div>Loading your month</div>
+  <div class="boot" aria-live="polite"><img class="logo" src="/static/logo-160.webp" alt="">Loading your month</div>
 
   <div class="signin" id="signin" hidden>
-    <div class="logo">IM</div>
+    <img class="logo" src="/static/logo-160.webp" alt="Immediate Movers">
     <h2>Your revenue share</h2>
     <p>Immediate Movers crew app</p>
     <!-- Andrew, 20 November: Face ID or a password, the email link as the backup -->

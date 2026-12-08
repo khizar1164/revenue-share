@@ -39,7 +39,7 @@
     rail.id = "hubRail";
     rail.setAttribute("aria-label", "Operations Hub");
     rail.innerHTML =
-      '<a class="rail-brand" href="/admin"><span class="lg">IM</span><span class="t">Operations<br>Hub</span></a>'
+      '<a class="rail-brand" href="/admin"><img class="lg" src="/static/logo-160.webp" alt="Immediate Movers"><span class="t">Operations<br>Hub</span></a>'
       + '<nav class="rail-nav">' + MAIN.map(function (x) { return link(x, here); }).join("")
       + '<div class="rail-sec">Setup</div>'
       + SETUP.map(function (x) { return link(x, here); }).join("")

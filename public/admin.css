@@ -299,8 +299,7 @@ html.rail-on body{padding-left:224px}
 html.rail-on .page{max-width:1320px}
 html.rail-on .navlinks,html.rail-on .back[href="/admin"],html.rail-on header a.nav[href^="/admin/"],html.rail-on .top .acts a[href="/admin"]{display:none}
 .rail-brand{display:flex;gap:11px;align-items:center;text-decoration:none;padding:4px 8px 22px}
-.rail-brand .lg{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none;
-  background:linear-gradient(135deg,#FF5500,#B33C00);font-family:var(--cond);font-weight:900;font-size:15px;color:#fff}
+.rail-brand .lg{width:52px;height:52px;object-fit:contain;flex:none}
 .rail-brand .t{font-family:var(--cond);font-weight:800;font-size:14px;line-height:1.15;color:#fff}
 .rail-nav{display:flex;flex-direction:column;gap:3px}
 .rail .nv{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:#a9a7a8;
