@@ -34,6 +34,7 @@ import { mountAdminPages } from "./admin-pages.js";
 import { mountConnecteamChat } from "./sync/connecteam-chat.js";
 import { mountPhotos } from "./photos.js";
 import { mountCrewTasks } from "./crew-tasks.js";
+import { mountSchedule } from "./schedule.js";
 import { mountReviewsPage } from "./reviews-page.js";
 import { mountCrewLogin } from "./crew-login.js";
 import { lockedPeriods, refuseIfLocked, setLock } from "./locks.js";
@@ -389,6 +390,7 @@ async function currentEmployee(req) {
 /* Before /api/me/:employeeId, which would otherwise take /api/me/tasks and
    /api/me/push as if "tasks" were an employee (3 Dec). */
 mountCrewTasks(app, wrap);                         // tasks from the office, on the crew's own page
+mountSchedule(app, wrap, { previewing: PREVIEWING }); // the dispatch schedule: admin page and each mover's own jobs (8 Dec)
 
 app.get("/api/me", wrap(async (req, res) => {
   const me = await currentEmployee(req);
@@ -1171,6 +1173,7 @@ app.get("/admin", async (req, res, next) => {
 /* The Rules and Write-ups pages, 13 November. Same sign-in as the admin page. */
 app.get("/admin/rules", (_req, res) => res.sendFile(join(root, "public", "rules.html")));
 app.get("/admin/writeups", (_req, res) => res.sendFile(join(root, "public", "writeups.html")));
+app.get("/admin/schedule", (_req, res) => res.sendFile(join(root, "public", "schedule.html")));
 mountAdminPages(app, wrap);
 mountConnecteamChat(app, wrap);
 mountPhotos(app, wrap);
