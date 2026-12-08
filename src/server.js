@@ -1390,7 +1390,7 @@ app.get("/api/admin/writeup/:id", wrap(async (req, res) => {
       employee: d.employee, issued: d.issued,
       window: [d.windowFrom, d.windowTo],
       incidents: d.incidents.length, lost: Math.abs(lost), claims: d.claims.length,
-      value: d.value
+      value: d.value, level: d.level, basis: d.basis, step_mode: d.stepMode
     });
   }
 

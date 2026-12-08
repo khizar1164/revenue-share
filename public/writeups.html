@@ -14,6 +14,10 @@
   td.acts button{margin-left:6px}
   .sub{font-size:12px;color:var(--ink-3)}
   tr.new td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
+  .mk{display:grid;grid-template-columns:minmax(220px,320px) 170px auto;gap:12px;align-items:end}
+  .mk select{width:100%}
+  .mkbtns{display:flex;gap:8px}
+  @media(max-width:700px){.mk{grid-template-columns:1fr}.mkbtns button{flex:1}}
 </style>
 </head>
 <body>
@@ -29,6 +33,23 @@
 <div id="signin" class="note" hidden>You need to be signed in. <a href="/admin" style="color:var(--brand)">Sign in on the admin page</a>, then come back.</div>
 
 <div id="main" hidden>
+  <!-- Andrew, 4 Dec (#84): build a write-up for anyone from this page -->
+  <div class="panel" style="margin-bottom:16px">
+    <h2>Build a write-up</h2>
+    <p class="dek">Pick anyone and get their write-up, built from the points counted toward their next step. Nothing is
+      recorded and nothing is sent: it opens or downloads for you (building it takes about 20 seconds). Pick an earlier
+      date to see it as it stood that day.</p>
+    <div class="mk">
+      <div><label for="mkWho">Person</label><select id="mkWho"><option value="">Loading…</option></select></div>
+      <div><label for="mkOn">As of</label><input type="date" id="mkOn"></div>
+      <div class="mkbtns">
+        <button type="button" id="mkView" disabled>View</button>
+        <button type="button" class="go" id="mkPdf" disabled>Download PDF</button>
+      </div>
+    </div>
+    <div id="mkSum" class="hint" hidden></div>
+  </div>
+
   <div class="panel">
     <h2>Every write-up raised</h2>
     <p class="dek">A write-up is raised automatically. From 1 November: 15 points lost within 30 days is a warning, then each step
@@ -169,10 +190,10 @@
   function pdfUrl(n, view){
     return "/api/admin/writeup/" + encodeURIComponent(n.employee_id) + "?notice=" + encodeURIComponent(n.id) + (view ? "&view=1" : "");
   }
-  function downloadPdf(n, btn){
+  function downloadPdf(n, btn, url){
     var label = btn.textContent;
     btn.disabled = true; btn.textContent = "…";
-    fetch(pdfUrl(n))
+    fetch(url || pdfUrl(n))
       .then(function(r){
         if (!r.ok) {
           return r.json().catch(function(){ return {}; }).then(function(x){ throw new Error(x.error || ("HTTP " + r.status)); });
@@ -227,9 +248,50 @@
     render();
   });
 
+  /* Build a write-up for anyone (Andrew, 4 Dec, #84). The same document the
+     roster button on the admin page builds; today's uses the open write-up when
+     there is one, an earlier date shows the points as they stood that day. */
+  function mkUrl(view){
+    var on = $("mkOn").value, q = [];
+    if (on && on !== today()) q.push("issued=" + on);
+    if (view) q.push("view=1");
+    return "/api/admin/writeup/" + encodeURIComponent($("mkWho").value) + (q.length ? "?" + q.join("&") : "");
+  }
+  var mkSeq = 0;
+  function mkCheck(){
+    var who = $("mkWho").value, seq = ++mkSeq;
+    $("mkView").disabled = $("mkPdf").disabled = !who;
+    if (!who) { $("mkSum").hidden = true; return; }
+    $("mkSum").hidden = false; $("mkSum").textContent = "Checking their points…";
+    api(mkUrl() + (mkUrl().indexOf("?") < 0 ? "?" : "&") + "preview=1").then(function(p){
+      if (seq !== mkSeq) return;
+      var what = p.basis === "raised" ? "Their open " + (LEVEL[p.level] || "write-up").toLowerCase() + ", as it was raised."
+        : p.level ? "Already at " + (LEVEL[p.level] || p.level).toLowerCase() + "." : "No write-up yet.";
+      $("mkSum").innerHTML = esc(what) + " <b>" + p.lost + " point" + (p.lost === 1 ? "" : "s") + " lost</b> over "
+        + p.incidents + " incident" + (p.incidents === 1 ? "" : "s") + ", " + esc(day(p.window[0])) + " to " + esc(day(p.window[1])) + "."
+        + (p.claims ? " " + p.claims + " claim" + (p.claims === 1 ? "" : "s") + " on jobs they crewed." : "")
+        + (p.incidents ? "" : " There is nothing in that window, so the write-up would list no incidents.");
+    }).catch(function(e){ if (seq === mkSeq) $("mkSum").textContent = "Couldn't check: " + e.message; });
+  }
+  function mkPeople(){
+    return api("/api/admin/roster").then(function(list){
+      list.sort(function(a, b){ return String(a.full_name).localeCompare(String(b.full_name)); });
+      $("mkWho").innerHTML = '<option value="">Pick someone</option>' + list.map(function(p){
+        return '<option value="' + esc(p.id) + '">' + esc(p.full_name) + (p.code_name ? " · " + esc(p.code_name) : "")
+          + (p.status === "left" || p.status === "no_notice" ? " (left)" : "") + "</option>";
+      }).join("");
+    }).catch(function(e){ $("mkWho").innerHTML = '<option value="">Couldn\'t load people</option>'; toast(e.message, true); });
+  }
+  $("mkOn").value = today(); $("mkOn").max = today();
+  $("mkWho").addEventListener("change", mkCheck);
+  $("mkOn").addEventListener("change", mkCheck);
+  $("mkView").addEventListener("click", function(){ if ($("mkWho").value) window.open(mkUrl(true), "_blank", "noopener"); });
+  $("mkPdf").addEventListener("click", function(){ if ($("mkWho").value) downloadPdf(null, this, mkUrl()); });
+
   fetch("/api/admin/whoami").then(function(r){ return r.json(); }).then(function(w){
     if (!w.admin) { $("signin").hidden = false; return; }
     $("main").hidden = false;
+    mkPeople();
     load();
   }).catch(function(){ toast("Can't reach the server.", true); });
 })();
