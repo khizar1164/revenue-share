@@ -176,9 +176,19 @@ export async function writeUpPdf(employeeId, opts = {}) {
   const work = mkdtempSync(join(tmpdir(), "writeup-"));
   try {
     const htmlPath = join(work, "notice.html");
-    writeFileSync(htmlPath, fill(data, { fillable: true }));
     const outPath = join(work, "notice.pdf");
-    await makeFillable({ htmlPath, outPath, values: fieldValues(data) });
+    writeFileSync(htmlPath, fill(data, { fillable: true }));
+    try {
+      await makeFillable({ htmlPath, outPath, values: fieldValues(data) });
+    } catch (e) {
+      /* 9 Dec: the step-mode wording made page 1 taller, so notices with five or
+         more incidents ran page 1 over and Matthew got "did not fit its pages".
+         The table-weight rule only guesses; when the guess is wrong, give the
+         incidents table a page of its own and build once more. */
+      if (!/overflowed|cannot be trusted/i.test(e.message)) throw e;
+      writeFileSync(htmlPath, fill(data, { fillable: true, tableOwnPage: true }));
+      await makeFillable({ htmlPath, outPath, values: fieldValues(data) });
+    }
     return { bytes: readFileSync(outPath), data };
   } finally {
     rmSync(work, { recursive: true, force: true });
