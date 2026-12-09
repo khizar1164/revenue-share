@@ -320,7 +320,7 @@ const tableWeight = incidents =>
 
 const TABLE_FITS_PAGE_ONE = 12;
 
-function incidentTable(incidents, lostSigned, foot) {
+function incidentTable(incidents, lostSigned, foot, ownPage = false) {
   /* The note a manager typed when the points were entered, under the reason it
      belongs to. Andrew, 21 October: so the person knows what it was for. The
      reason above it is still the only thing anything reads — the impact
@@ -346,7 +346,7 @@ function incidentTable(incidents, lostSigned, foot) {
   }
 
   const heading = "  <h2>The incidents</h2>\n";
-  if (tableWeight(incidents) <= TABLE_FITS_PAGE_ONE) return heading + body;
+  if (!ownPage && tableWeight(incidents) <= TABLE_FITS_PAGE_ONE) return heading + body;
 
   /* Too tall to share page 1. Close that page here, with the footer it would
      have had, and give the table a page of its own; the template's own footer
@@ -469,7 +469,7 @@ export function fill(data, opts = {}) {
        would already have been passed over and would trip the unfilled-token
        check below. */
     INCIDENT_TABLE: incidentTable(data.incidents, "−" + String(Math.abs(lost)),
-      `${esc(data.employee)} &middot; ${day(data.issued)}`),
+      `${esc(data.employee)} &middot; ${day(data.issued)}`, opts.tableOwnPage === true),
     POLICY_REF: esc(policyFor(data.incidents)[0]),
     POLICY_TEXT: policyFor(data.incidents)[1]
       ? `<p class="polq">${esc(policyFor(data.incidents)[1])}</p>` : "",
