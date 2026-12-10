@@ -484,7 +484,29 @@ export function fill(data, opts = {}) {
        height whatever is in it, because somebody is about to type there. */
     PRIOR_CLS:    !editable && data.prior    ? "prefill" : "",
     REQUIRED_CLS: !editable && data.required ? "prefill" : "",
-    COMMENTS_CLS: !editable && data.comments ? "prefill" : ""
+    COMMENTS_CLS: !editable && data.comments ? "prefill" : "",
+    /* Signed on the Hub (Matthew, 10 Dec 2026). data.signed = { name, on, at,
+       ip } when the person signed there; data.refused = { on, note } when the
+       office marked a refusal; data.sentBy = { name, on } for the supervisor's
+       line. A paper copy has none of them and keeps all four lines blank. */
+    EMPLOYEE_COMMENTS: editable ? "" : esc(data.employeeComments ?? ""),
+    EMPLOYEE_COMMENTS_CLS: !editable && data.employeeComments ? "prefill" : "",
+    ESIG_CLS: !editable && (data.signed || data.refused) ? " esig" : "",
+    EMPLOYEE_SIG: editable ? "" : data.signed ? `<i>${esc(data.signed.name)}</i>`
+      : data.refused ? "<i>Refused to sign</i>" : "",
+    EMPLOYEE_SIG_DATE: editable ? "" : data.signed ? day(data.signed.on) : data.refused ? day(data.refused.on) : "",
+    SSIG_CLS: !editable && data.sentBy ? " esig" : "",
+    SUPERVISOR_SIG: !editable && data.sentBy ? `<i>${esc(data.sentBy.name)}</i>` : "",
+    SUPERVISOR_SIG_DATE: !editable && data.sentBy ? day(data.sentBy.on) : "",
+    ESIGN_NOTE: editable || !data.sentBy ? ""
+      : data.signed
+      ? `  <p class="esignote">Sent by ${esc(data.sentBy.name)} on the Immediate Movers Operations Hub on ${day(data.sentBy.on)}. `
+        + `Signed electronically there by ${esc(data.signed.name)}, signed in to their own account, on ${esc(data.signed.at)}`
+        + `${data.signed.ip ? ` from ${esc(data.signed.ip)}` : ""}.</p>`
+      : data.refused
+      ? `  <p class="esignote">Sent by ${esc(data.sentBy.name)} on the Immediate Movers Operations Hub on ${day(data.sentBy.on)}. `
+        + `Marked as refused to sign on ${day(data.refused.on)}${data.refused.note ? `: ${esc(data.refused.note)}` : ""}.</p>`
+      : `  <p class="esignote">Sent by ${esc(data.sentBy.name)} on the Immediate Movers Operations Hub on ${day(data.sentBy.on)}. Not signed yet.</p>`
   };
 
   let out = editable ? html.replace("<body>", '<body class="fillable">') : html;

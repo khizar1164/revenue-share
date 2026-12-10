@@ -19,6 +19,14 @@
   .mk select{width:100%}
   .mkbtns{display:flex;gap:8px}
   @media(max-width:700px){.mk{grid-template-columns:1fr}.mkbtns button{flex:1}}
+  /* send to sign (10 Dec) */
+  .sgn{margin-top:6px;font-size:12px;color:var(--ink-3);white-space:normal;max-width:300px}
+  .sgn .pill{margin-right:4px}
+  .modal .box.wide{max-width:620px;border-left-color:var(--brand);max-height:calc(100vh - 40px);overflow:auto}
+  .modal label{display:block;margin:12px 0 4px;font-size:13px;color:var(--ink-2)}
+  .modal textarea{width:100%;font-family:inherit;font-size:14px;min-height:74px}
+  .modal input{width:100%}
+  .modal .hint{margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -71,6 +79,31 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<!-- Send to sign (Matthew, 10 Dec 2026) -->
+<div id="sendBox" class="modal" hidden>
+  <div class="box wide" role="dialog" aria-modal="true" aria-labelledby="sendTitle">
+    <h2 id="sendTitle">Send to sign</h2>
+    <p class="hint" id="sendWho"></p>
+    <p class="hint">They get a Connecteam message and see it at the top of their own page. They read it, can add their own
+      comment, and sign by typing their name. Signing says they received it, not that they agree. Once signed it is marked
+      issued, and the signed copy is kept here. Unsigned, they are reminded every two days, three messages in all.
+      These boxes go on the write-up as you type them, and cannot be changed after it is sent.</p>
+    <label for="sPrior">Previous discussions or warnings on this subject</label>
+    <textarea id="sPrior" maxlength="1200"></textarea>
+    <label for="sReq">What must change</label>
+    <textarea id="sReq" maxlength="1200"></textarea>
+    <label for="sCom">Additional comments, supervisor</label>
+    <textarea id="sCom" maxlength="1200"></textarea>
+    <label for="sSup">Supervisor</label>
+    <input id="sSup" maxlength="80" value="Matthew Brown">
+    <div class="acts" style="margin-top:16px">
+      <button type="button" id="sCancel">Cancel</button>
+      <button type="button" id="sPreview">Preview</button>
+      <button type="button" class="go" id="sGo">Send to sign</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
@@ -108,7 +141,7 @@
       });
   }
 
-  var STATE = { notices: [], tracking: false, filter: "pending", fresh: {} };
+  var STATE = { notices: [], tracking: false, filter: "pending", fresh: {}, signing: {}, signReady: false, sendFor: null };
 
   function statusOf(n){ return n.outcome || "pending"; }
 
@@ -152,6 +185,27 @@
       /* Andrew, 20 November: view or download any write-up, open or closed.
          Each is built from its own frozen record, so it reads the same as the
          day it was raised. */
+      var sg = STATE.signing[n.id], sgHtml = "";
+      if (sg) {
+        if (sg.signed_at) {
+          sgHtml = '<span class="pill ok">Signed</span>' + esc(day(sg.signed_at)) + ' by ' + esc(sg.signed_name)
+            + (sg.employee_comments ? '. They added a comment.' : '');
+          acts += '<button class="sm go" data-signed="' + n.id + '" title="The copy they signed">Signed copy</button>';
+        } else if (sg.refused_at) {
+          sgHtml = '<span class="pill no">Refused to sign</span>' + esc(day(sg.refused_at)) + (sg.refused_note ? ': ' + esc(sg.refused_note) : '');
+          acts += '<button class="sm" data-signed="' + n.id + '">Copy</button>';
+        } else {
+          sgHtml = '<span class="pill warn">Sent to sign</span>' + esc(day(sg.sent_at)) + ', not signed yet'
+            + (sg.viewed_at ? ', opened ' + esc(day(sg.viewed_at)) : ', not opened yet') + '. '
+            + (sg.nudge_error ? 'Not messaged: ' + esc(sg.nudge_error) + '.' : sg.nudges ? sg.nudges + ' message' + (sg.nudges === 1 ? '' : 's') + ' sent.' : '');
+          acts += '<button class="sm" data-remind="' + n.id + '" title="Send another Connecteam message">Remind</button>'
+            + '<button class="sm" data-refused="' + n.id + '" title="They would not sign it">Refused</button>'
+            + '<button class="sm" data-unsend="' + n.id + '" title="Take it off their page">Cancel</button>';
+        }
+      } else if (STATE.signReady && st === "pending") {
+        acts += '<button class="sm go" data-send="' + n.id + '" title="Send it to them to read and sign on their own page">Send to sign</button>';
+      }
+      if (sgHtml) status += '<div class="sgn">' + sgHtml + '</div>';
       acts += '<button class="sm" data-view="' + n.id + '" title="Open this write-up in a new tab">View</button>'
         + '<button class="sm" data-pdf="' + n.id + '" title="Download this write-up">PDF</button>';
       var task = n.task_id ? "Connecteam task sent"
@@ -170,6 +224,12 @@
   }
 
   function load(){
+    /* who has been sent what to sign (10 Dec); the list still loads without it */
+    api("/api/admin/writeup-signing").then(function(d){
+      STATE.signReady = d.ready; STATE.signing = {};
+      d.sendings.forEach(function(x){ STATE.signing[x.notice_id] = x; });
+      render();
+    }).catch(function(){});
     return api("/api/admin/notices").then(function(d){
       STATE.notices = d.notices; STATE.tracking = d.tracking;
       $("notTracking").hidden = d.tracking;
@@ -236,6 +296,25 @@
       if (!confirm("Put " + n.full_name + "’s write-up back to waiting?")) return;
       b.disabled = true;
       setOutcome(n.id, { outcome: null }, "Back to waiting.");
+    } else if ((n = find("data-send"))) {
+      openSend(n);
+    } else if ((n = find("data-signed"))) {
+      window.open("/api/admin/writeup-signing/" + STATE.signing[n.id].id + "/pdf?view=1", "_blank", "noopener");
+    } else if ((n = find("data-remind"))) {
+      b.disabled = true;
+      api("/api/admin/writeup-signing/" + STATE.signing[n.id].id + "/nudge", { method:"POST", body:"{}" })
+        .then(function(r){ toast(r.message, !r.ok); load(); }).catch(function(e){ toast(e.message, true); b.disabled = false; });
+    } else if ((n = find("data-refused"))) {
+      var note = prompt(n.full_name + " would not sign it?\n\nThis marks it refused to sign, and issued today. Add a note if you want (for example: told in person at the shop).");
+      if (note === null) return;
+      b.disabled = true;
+      api("/api/admin/writeup-signing/" + STATE.signing[n.id].id + "/refused", { method:"POST", body: JSON.stringify({ note: note }) })
+        .then(function(){ toast("Marked refused to sign, and issued."); load(); }).catch(function(e){ toast(e.message, true); b.disabled = false; });
+    } else if ((n = find("data-unsend"))) {
+      if (!confirm("Take " + n.full_name + "’s write-up off their page? It goes back to waiting, and you can send it again.")) return;
+      b.disabled = true;
+      api("/api/admin/writeup-signing/" + STATE.signing[n.id].id + "/cancel", { method:"POST", body:"{}" })
+        .then(function(){ toast("Taken off their page."); load(); }).catch(function(e){ toast(e.message, true); b.disabled = false; });
     } else if ((n = find("data-pdf"))) {
       downloadPdf(n, b);
     } else if ((n = find("data-view"))) {
@@ -247,6 +326,33 @@
     var b = e.target.closest("button[data-f]"); if (!b) return;
     STATE.filter = b.getAttribute("data-f");
     render();
+  });
+
+  /* Send to sign (Matthew, 10 Dec) */
+  function openSend(n){
+    STATE.sendFor = n;
+    $("sendWho").innerHTML = "<b>" + esc(n.full_name) + "</b>, " + esc((LEVEL[n.level] || n.level).toLowerCase())
+      + ", raised " + esc(day(n.raised_at)) + ", " + n.lost + " points.";
+    $("sPrior").value = $("sReq").value = $("sCom").value = "";
+    $("sendBox").hidden = false;
+    $("sPrior").focus();
+  }
+  function closeSend(){ $("sendBox").hidden = true; STATE.sendFor = null; }
+  $("sCancel").addEventListener("click", closeSend);
+  $("sendBox").addEventListener("click", function(e){ if (e.target === $("sendBox")) closeSend(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("sendBox").hidden) closeSend(); });
+  $("sPreview").addEventListener("click", function(){
+    var n = STATE.sendFor; if (n) window.open(pdfUrl(n, true), "_blank", "noopener");
+  });
+  $("sGo").addEventListener("click", function(){
+    var n = STATE.sendFor, btn = this; if (!n) return;
+    if (!confirm("Send " + n.full_name + "’s write-up to them to sign?")) return;
+    btn.disabled = true; btn.textContent = "Sending…";
+    api("/api/admin/notices/" + n.id + "/send", { method:"POST", body: JSON.stringify({
+      prior: $("sPrior").value, required: $("sReq").value, comments: $("sCom").value, supervisor: $("sSup").value }) })
+      .then(function(r){ closeSend(); toast("Sent to " + n.full_name + ". " + r.message); load(); })
+      .catch(function(e){ toast(e.message, true); })
+      .finally(function(){ btn.disabled = false; btn.textContent = "Send to sign"; });
   });
 
   /* Build a write-up for anyone (Andrew, 4 Dec, #84). The same document the

@@ -37,6 +37,7 @@ import { syncDiscipline } from "./sync/discipline.js";
 import { syncCrew } from "./sync/crew.js";
 import { syncLeadDates } from "./sync/lead-dates.js";
 import { sendReminders } from "./sync/reminders.js";
+import { remindUnsigned } from "./writeup-sign.js";
 import { writingEnabled } from "./connecteam.js";
 import { query } from "./db.js";
 import { lockedMonthFor } from "./locks.js";
@@ -259,6 +260,11 @@ export function registerJobs(scheduler) {
   if (process.env.CONNECTEAM_API_KEY) {
     scheduler.add("reminders", () => sendReminders({ dryRun: !writingEnabled() }),
       { dailyAt: "09:30" });
+  }
+  /* write-ups sent to sign and not signed: a Connecteam reminder every two
+     days, three messages in all (Matthew, 10 Dec) */
+  if (process.env.CONNECTEAM_API_KEY) {
+    scheduler.add("writeup-sign", () => remindUnsigned({ dryRun: !writingEnabled() }), { dailyAt: "10:00" });
   }
   scheduler.add("writeback", () => syncWriteBack(), { dailyAt: "02:15" });
   /* new code names on the 1st of each month, from December 2026 (Andrew, 21 Nov) */

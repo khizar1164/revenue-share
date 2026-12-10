@@ -30,7 +30,7 @@ import { RULES } from "./calc.js";
 import { fill, valueFor, fieldValues } from "../hr/render-notice.mjs";
 import { STEPS } from "./steps.js";
 import { stepsFor, cleanStep } from "./steps-db.js";
-import { makeFillable } from "../hr/make-fillable.mjs";
+import { makeFillable, printFlat } from "../hr/make-fillable.mjs";
 
 const day = d => String(d).slice(0, 10);
 
@@ -190,6 +190,41 @@ export async function writeUpPdf(employeeId, opts = {}) {
       await makeFillable({ htmlPath, outPath, values: fieldValues(data) });
     }
     return { bytes: readFileSync(outPath), data };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The write-up as sent to be signed on the Hub (Matthew, 10 Dec 2026), with the
+ * supervisor's boxes as sent, and the person's comment and typed signature once
+ * they have signed. A plain PDF: there is nothing left to fill in.
+ *
+ * s is the writeup_signing row. html: true returns the page instead of a PDF,
+ * which is what the person reads on their phone before signing.
+ */
+export async function signingDocument(s, { html = false } = {}) {
+  const data = await noticeData(s.employee_id, { noticeId: String(s.notice_id) });
+  const chicago = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  Object.assign(data, {
+    supervisor: s.supervisor || data.supervisor,
+    prior: s.prior || "", required: s.required || "", comments: s.comments || "",
+    employeeComments: s.employee_comments || "",
+    sentBy: { name: s.supervisor || data.supervisor, on: chicago(s.sent_at) },
+    signed: s.signed_at ? {
+      name: s.signed_name, on: chicago(s.signed_at), ip: s.signed_ip || null,
+      at: new Date(s.signed_at).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }) + " Central"
+    } : null,
+    refused: !s.signed_at && s.refused_at ? { on: chicago(s.refused_at), note: s.refused_note || "" } : null
+  });
+  if (!data.issued || s.signed_at) data.issued = data.signed?.on || data.issued;
+  const page = fill(data, { fillable: false });
+  if (html) return { html: page, data };
+  const work = mkdtempSync(join(tmpdir(), "writeup-signed-"));
+  try {
+    const htmlPath = join(work, "notice.html");
+    writeFileSync(htmlPath, page);
+    return { bytes: await printFlat(htmlPath, work), data };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

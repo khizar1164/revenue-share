@@ -167,6 +167,12 @@ async function print(htmlPath, work) {
   return readFileSync(out);
 }
 
+/** A plain printed PDF, nothing to fill in: the copy someone signed on the Hub
+    (10 Dec 2026). work is a directory of the caller's own. */
+export async function printFlat(htmlPath, work) {
+  return print(htmlPath, work);
+}
+
 export async function makeFillable({ htmlPath, outPath, values = {} }) {
   const html = readFileSync(htmlPath, "utf8");
   if (!/\bdata-field=/.test(html)) {
