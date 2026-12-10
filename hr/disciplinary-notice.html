@@ -160,6 +160,10 @@
   /* signatures */
   .sigs{display:grid;grid-template-columns:1fr 150px;gap:20px 24px;margin-top:20px}
   .sig{border-bottom:1px solid var(--ink);height:32px}
+  /* signed on the Hub (10 Dec 2026): the typed name and when, on the line */
+  .sig.esig{display:flex;align-items:flex-end;padding:0 2px 3px;font-size:9.4pt;color:var(--ink)}
+  .sig.esig i{font-style:italic;font-weight:600}
+  .esignote{font-size:7.6pt;color:#555;margin-top:8px}
   .sigk{font-family:var(--head);font-weight:600;font-size:7.3pt;letter-spacing:.1em;
     text-transform:uppercase;color:var(--grey);margin-top:3px}
 
@@ -298,7 +302,7 @@
   <div class="lines three {{COMMENTS_CLS}}" data-field="supervisor_comments">{{SUPERVISOR_COMMENTS}}</div>
 
   <h2>Employee comments</h2>
-  <div class="lines tall" data-field="employee_comments"></div>
+  <div class="lines tall {{EMPLOYEE_COMMENTS_CLS}}" data-field="employee_comments">{{EMPLOYEE_COMMENTS}}</div>
 
   <h2>Acknowledgement</h2>
   <p style="font-size:9.4pt">I acknowledge that my supervisor has discussed the items in
@@ -307,11 +311,12 @@
      received a copy of it. I understand that I remain an employee-at-will.</p>
 
   <div class="sigs">
-    <div><div class="sig"></div><div class="sigk">Employee signature</div></div>
-    <div><div class="sig" data-field="employee_date"></div><div class="sigk">Date</div></div>
-    <div><div class="sig"></div><div class="sigk">Supervisor signature</div></div>
-    <div><div class="sig" data-field="supervisor_date"></div><div class="sigk">Date</div></div>
+    <div><div class="sig{{ESIG_CLS}}">{{EMPLOYEE_SIG}}</div><div class="sigk">Employee signature</div></div>
+    <div><div class="sig{{ESIG_CLS}}" data-field="employee_date">{{EMPLOYEE_SIG_DATE}}</div><div class="sigk">Date</div></div>
+    <div><div class="sig{{SSIG_CLS}}">{{SUPERVISOR_SIG}}</div><div class="sigk">Supervisor signature</div></div>
+    <div><div class="sig{{SSIG_CLS}}" data-field="supervisor_date">{{SUPERVISOR_SIG_DATE}}</div><div class="sigk">Date</div></div>
   </div>
+{{ESIGN_NOTE}}
 
   <div class="pagefoot">
     <span>Immediate Movers &amp; Storage &middot; Disciplinary Action Notice</span>
