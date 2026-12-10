@@ -173,7 +173,12 @@ export function mountAdminPages(app, wrap) {
     const waiting = (await query(
       `select ${NOTICE_COLS}
          from discipline_notices n join employees e on e.id = n.employee_id
-        where n.outcome is null order by n.raised_at`)).rows;
+        where n.outcome is null
+          /* closed by a newer write-up or a step down: not waiting, unless it
+             is out to be signed (10 Dec) */
+          and (n.cleared_at is null or exists (select 1 from writeup_signing s where s.notice_id = n.id
+                 and s.cancelled_at is null and s.signed_at is null and s.refused_at is null))
+        order by n.raised_at`)).rows;
     res.json({ tracking: true, unseen, waiting, pending: waiting.length });
   }));
 
