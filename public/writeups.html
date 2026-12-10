@@ -71,6 +71,7 @@
       <button type="button" data-f="pending" aria-pressed="true">Waiting</button>
       <button type="button" data-f="issued" aria-pressed="false">Issued</button>
       <button type="button" data-f="not_issued" aria-pressed="false">Not issued</button>
+      <button type="button" data-f="closed" aria-pressed="false">Closed</button>
       <button type="button" data-f="all" aria-pressed="false">All</button>
     </div>
     <div class="tblwrap"><table id="tbl"></table></div>
@@ -143,15 +144,30 @@
 
   var STATE = { notices: [], tracking: false, filter: "pending", fresh: {}, signing: {}, signReady: false, sendFor: null };
 
-  function statusOf(n){ return n.outcome || "pending"; }
+  /* Closed (10 Dec, Matthew): the Hub closes a write-up when a newer one
+     replaces it (a back-dated point moved the day they crossed) or they step
+     down. With nothing recorded on it, it is not waiting on anyone, so it
+     leaves Waiting. One already sent to sign stays until that is dealt with. */
+  function statusOf(n){
+    if (n.outcome) return n.outcome;
+    var sg = STATE.signing[n.id];
+    return n.cleared_at && !(sg && !sg.signed_at && !sg.refused_at) ? "closed" : "pending";
+  }
+  function closedWhy(n){
+    var t = new Date(n.cleared_at).getTime();
+    var by = STATE.notices.filter(function(o){
+      return o.id !== n.id && o.employee_id === n.employee_id && Math.abs(new Date(o.raised_at).getTime() - t) < 120000;
+    })[0];
+    return by ? "Replaced by the " + day(by.raised_at) + " write-up" : "No longer their current step";
+  }
 
   function render(){
-    var counts = { pending:0, issued:0, not_issued:0, all: STATE.notices.length };
+    var counts = { pending:0, issued:0, not_issued:0, closed:0, all: STATE.notices.length };
     STATE.notices.forEach(function(n){ counts[statusOf(n)]++; });
     Array.prototype.forEach.call(document.querySelectorAll("#filter button"), function(b){
       var f = b.getAttribute("data-f");
       b.setAttribute("aria-pressed", String(f === STATE.filter));
-      b.textContent = { pending:"Waiting", issued:"Issued", not_issued:"Not issued", all:"All" }[f] + " (" + counts[f] + ")";
+      b.textContent = { pending:"Waiting", issued:"Issued", not_issued:"Not issued", closed:"Closed", all:"All" }[f] + " (" + counts[f] + ")";
     });
     $("filter").hidden = !STATE.tracking;
 
@@ -172,11 +188,14 @@
       } else if (st === "not_issued") {
         status = '<span class="pill no">Not issued</span>'
           + (n.outcome_note ? '<div class="sub">' + esc(n.outcome_note) + '</div>' : "");
+      } else if (st === "closed") {
+        status = '<span class="pill no">Closed</span> <span class="sub">' + esc(day(n.cleared_at)) + '</span>'
+          + '<div class="sub">' + esc(closedWhy(n)) + '. Nothing to do unless it was given.</div>';
       } else {
         status = '<span class="pill warn">Waiting</span>';
       }
       if (STATE.tracking) {
-        acts = st === "pending"
+        acts = !n.outcome
           ? '<input type="date" id="on' + n.id + '" value="' + today() + '" max="' + today() + '" aria-label="Day it was given">'
             + '<button class="sm go" data-issue="' + n.id + '">Mark issued</button>'
             + '<button class="sm" data-skip="' + n.id + '">Not issued</button>'
