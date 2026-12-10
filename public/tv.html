@@ -419,7 +419,10 @@
     [["wP", w.points], ["wR", w.reviews], ["wH", w.hours]].forEach(function(p){
       document.querySelectorAll("." + p[0]).forEach(function(el){ el.textContent = pct(p[1]); });
     });
-    document.querySelectorAll(".wMin").forEach(function(el){ el.textContent = d.min_hours || 100; });
+    /* the minimum to share at all: 40 hours since part time came in (1 Nov),
+       100 before. Matthew, 10 Dec: the board said 100. */
+    var minH = d.part_time_min || d.min_hours || 100;
+    document.querySelectorAll(".wMin").forEach(function(el){ el.textContent = minH; });
     $("sbP").style.width = pct(w.points);
     $("sbR").style.width = pct(w.reviews);
     $("sbH").style.width = pct(w.hours);
@@ -428,7 +431,7 @@
        column is empty. Say why, rather than showing a wall of dashes. */
     $("pending").innerHTML = (d.counts.qualified === 0 && d.counts.roster > 0)
       ? '<div class="pending"><b>Hours not in yet.</b> Points and reviews are counting. '
-        + 'Nothing pays out until the month’s hours are entered and the ' + (d.min_hours || 100) + '-hour minimum can be checked.</div>'
+        + 'Nothing pays out until the month’s hours are entered and the ' + minH + '-hour minimum can be checked.</div>'
       : "";
 
     renderStandings(d);
