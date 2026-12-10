@@ -35,6 +35,7 @@ import { mountConnecteamChat } from "./sync/connecteam-chat.js";
 import { mountPhotos } from "./photos.js";
 import { mountCrewTasks } from "./crew-tasks.js";
 import { mountWriteupSigning } from "./writeup-sign.js";
+import { mountRulesSheet } from "./rules-sheet.js";
 import { mountSchedule } from "./schedule.js";
 import { mountReviewsPage } from "./reviews-page.js";
 import { mountCrewLogin } from "./crew-login.js";
@@ -1174,6 +1175,7 @@ app.get("/admin", async (req, res, next) => {
 });
 /* The Rules and Write-ups pages, 13 November. Same sign-in as the admin page. */
 app.get("/admin/rules", (_req, res) => res.sendFile(join(root, "public", "rules.html")));
+mountRulesSheet(app, wrap, { isAdminRequest });      // all the rules on one screen, and as an image (10 Dec)
 app.get("/admin/writeups", (_req, res) => res.sendFile(join(root, "public", "writeups.html")));
 app.get("/admin/schedule", (_req, res) => res.sendFile(join(root, "public", "schedule.html")));
 mountAdminPages(app, wrap);

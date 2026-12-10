@@ -47,7 +47,7 @@ const tracking = () => hasColumn("discipline_notices", "outcome");
 
 /* The rules the system applies on its own. Shown on the Rules page so the
    whole picture is in one place; changing these is a code change. */
-function fixedRules() {
+export function fixedRules() {
   return {
     startPoints: RULES.startPoints,
     /* The write-up steps, 18 November 2026 (src/steps.js). */
