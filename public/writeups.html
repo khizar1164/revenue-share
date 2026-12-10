@@ -341,8 +341,17 @@
   $("sCancel").addEventListener("click", closeSend);
   $("sendBox").addEventListener("click", function(e){ if (e.target === $("sendBox")) closeSend(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("sendBox").hidden) closeSend(); });
+  /* what they will see, with the boxes as typed: nothing is saved or sent */
   $("sPreview").addEventListener("click", function(){
-    var n = STATE.sendFor; if (n) window.open(pdfUrl(n, true), "_blank", "noopener");
+    var n = STATE.sendFor; if (!n) return;
+    var w = window.open("", "_blank");
+    if (!w) { toast("Allow pop-ups for this site to see the preview.", true); return; }
+    w.document.write("<p style='font:16px system-ui;padding:24px'>Building the preview…</p>");
+    fetch("/api/admin/notices/" + n.id + "/preview", { method:"POST", headers:{ "content-type":"application/json" },
+      body: JSON.stringify({ prior: $("sPrior").value, required: $("sReq").value, comments: $("sCom").value, supervisor: $("sSup").value }) })
+      .then(function(r){ return r.text().then(function(t){ if (!r.ok) throw new Error((function(){ try { return JSON.parse(t).error; } catch (x) { return "HTTP " + r.status; } })()); return t; }); })
+      .then(function(html){ w.document.open(); w.document.write(html); w.document.close(); w.document.title = "Preview: " + n.full_name; })
+      .catch(function(e){ w.close(); toast(e.message, true); });
   });
   $("sGo").addEventListener("click", function(){
     var n = STATE.sendFor, btn = this; if (!n) return;

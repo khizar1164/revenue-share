@@ -177,17 +177,17 @@ export async function writeUpPdf(employeeId, opts = {}) {
   try {
     const htmlPath = join(work, "notice.html");
     const outPath = join(work, "notice.pdf");
-    writeFileSync(htmlPath, fill(data, { fillable: true }));
-    try {
-      await makeFillable({ htmlPath, outPath, values: fieldValues(data) });
-    } catch (e) {
-      /* 9 Dec: the step-mode wording made page 1 taller, so notices with five or
-         more incidents ran page 1 over and Matthew got "did not fit its pages".
-         The table-weight rule only guesses; when the guess is wrong, give the
-         incidents table a page of its own and build once more. */
-      if (!/overflowed|cannot be trusted/i.test(e.message)) throw e;
-      writeFileSync(htmlPath, fill(data, { fillable: true, tableOwnPage: true }));
-      await makeFillable({ htmlPath, outPath, values: fieldValues(data) });
+    /* 9 Dec: the step-mode wording made page 1 taller, so notices with five or
+       more incidents ran page 1 over and Matthew got "did not fit its pages".
+       The table-weight rule only guesses; when the guess is wrong, give the
+       incidents table a page of its own and build once more. 10 Dec: a long
+       "Why this matters" with claims ran its page over too (Julio), so the
+       last try also gives "What the record shows" a page of its own. */
+    const tries = [{}, { tableOwnPage: true }, { tableOwnPage: true, recordOwnPage: true }];
+    for (let i = 0; i < tries.length; i++) {
+      writeFileSync(htmlPath, fill(data, { fillable: true, ...tries[i] }));
+      try { await makeFillable({ htmlPath, outPath, values: fieldValues(data) }); break; }
+      catch (e) { if (i === tries.length - 1 || !/overflowed|cannot be trusted/i.test(e.message)) throw e; }
     }
     return { bytes: readFileSync(outPath), data };
   } finally {
