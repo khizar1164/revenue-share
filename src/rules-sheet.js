@@ -52,7 +52,7 @@ function label(text) {
 }
 const tone = p => p > 0 ? "plus" : p >= -1 ? "one" : p === -2 ? "two" : p === -3 ? "three" : p <= -10 ? "ten" : "five";
 
-export async function rulesSheetHtml({ toolbar = false } = {}) {
+export async function rulesSheetHtml({ toolbar = false, screen = false } = {}) {
   const rules = await pointRules();
   const f = fixedRules();
   const asOf = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" });
@@ -72,6 +72,7 @@ export async function rulesSheetHtml({ toolbar = false } = {}) {
     --sans:"DM Sans",system-ui,sans-serif;--cond:"Montserrat","DM Sans",system-ui,sans-serif}
   *{box-sizing:border-box}
   html,body{margin:0;background:${toolbar ? "#2a2a2a" : "var(--plane)"};font-family:var(--sans);color:var(--ink-2)}
+  ${screen ? "html,body{width:100%;height:100%;overflow:hidden;cursor:none}" : ""}
   #sheet{width:1920px;height:1080px;background:var(--plane);padding:34px 44px 28px;display:flex;flex-direction:column;gap:20px;overflow:hidden;transform-origin:0 0}
   .top{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:3px solid var(--brand);padding-bottom:14px}
   .brand{font-family:var(--cond);font-weight:900;font-size:40px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
@@ -117,6 +118,7 @@ export async function rulesSheetHtml({ toolbar = false } = {}) {
   .wrap{padding:16px;overflow:hidden}
 </style></head><body>
 ${toolbar ? `<div class="bar"><a href="/admin/rules">&larr; Point rules</a><a class="go" href="/api/admin/rules/sheet.png" download>Download image for slides</a>
+<a id="tvRules" hidden target="_blank" rel="noopener">Link for the TV</a>
 <span>1920 &times; 1080, the size of a slide. Built from the rules as they are today.</span></div><div class="wrap" id="wrap">` : ""}
 <div id="sheet">
   <div class="top"><div><span class="brand">Immediate Movers <em>&amp;</em> Storage</span><span class="kick">Performance points &amp; rules</span></div>
@@ -135,7 +137,8 @@ ${toolbar ? `<div class="bar"><a href="/admin/rules">&larr; Point rules</a><a cl
   </div>
   <div class="foot"><span>Everyone starts every month on <b>${f.startPoints} points</b>.</span><span>Your own points, hours and share: <b>share.immediatemover.com</b></span></div>
 </div>
-${toolbar ? `</div><script src="/static/rules-sheet-fit.js"></script>` : ""}
+${toolbar ? `</div><script src="/static/rules-sheet-fit.js?v=2"></script>` : ""}
+${screen ? `<script src="/static/rules-sheet-fit.js?v=2" data-screen="1"></script>` : ""}
 </body></html>`;
 }
 
@@ -156,7 +159,15 @@ export async function rulesSheetPng() {
   }
 }
 
-export function mountRulesSheet(app, wrap, { isAdminRequest }) {
+export function mountRulesSheet(app, wrap, { isAdminRequest, tvTokenOk }) {
+  /* The same sheet on the break-room TV (10 Dec, Matthew): OptiSigns shows this
+     address as a web page, so a rule changed on the Hub reaches the wall on the
+     next reload instead of waiting for someone to swap a picture. Behind the
+     board's token, like /tv and /learning: same wall, same audience. */
+  app.get("/rules/:token", wrap(async (req, res) => {
+    if (!tvTokenOk(req.params.token)) return res.status(404).send("Not found");
+    res.set("cache-control", "no-store").type("html").send(await rulesSheetHtml({ screen: true }));
+  }));
   app.get("/admin/rules/sheet", wrap(async (req, res) => {
     if (!isAdminRequest(req)) return res.redirect(302, "/admin");
     res.set("cache-control", "no-store").type("html").send(await rulesSheetHtml({ toolbar: true }));
