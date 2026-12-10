@@ -358,6 +358,12 @@ function incidentTable(incidents, lostSigned, foot, ownPage = false) {
      table have its own section keeps sections and pages equal however long
      the list gets, instead of shaving the type until the next person
      overflows it again. */
+  return pageBreak(foot) + heading + body;
+}
+
+/* Close the page here, with the footer it would have had, and start the next
+   one with the masthead; the template's own footer and </section> close it. */
+function pageBreak(foot) {
   return `  <div class="pagefoot">
     <span>Immediate Movers &amp; Storage &middot; Disciplinary Action Notice</span>
     <span>${foot}</span>
@@ -371,7 +377,7 @@ function incidentTable(incidents, lostSigned, foot, ownPage = false) {
     <div class="doc">Disciplinary Action Notice</div>
   </div>
 
-` + heading + body;
+`;
 }
 
 /* The supervisor's three boxes, as the generator worked them out. In a flat
@@ -470,6 +476,10 @@ export function fill(data, opts = {}) {
        check below. */
     INCIDENT_TABLE: incidentTable(data.incidents, "−" + String(Math.abs(lost)),
       `${esc(data.employee)} &middot; ${day(data.issued)}`, opts.tableOwnPage === true),
+    /* 10 Dec: many kinds of incident make "Why this matters" long, and with
+       claims on the record that page ran over (Julio: 9 incidents, 3 claims).
+       The record then starts a page of its own. */
+    RECORD_BREAK: opts.recordOwnPage === true ? pageBreak(`${esc(data.employee)} &middot; ${day(data.issued)}`) : "",
     POLICY_REF: esc(policyFor(data.incidents)[0]),
     POLICY_TEXT: policyFor(data.incidents)[1]
       ? `<p class="polq">${esc(policyFor(data.incidents)[1])}</p>` : "",

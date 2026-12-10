@@ -113,6 +113,21 @@ export function mountWriteupSigning(app, wrap, { isAdminRequest }) {
     res.json({ ok: true, id: s.id, message: why ? `Not messaged: ${why}. It is on their page the next time they open it.` : "Messaged on Connecteam." });
   }));
 
+  /* Preview (Matthew, 10 Dec): the write-up exactly as the person will read it
+     on their page, with the boxes as typed in the send box. Nothing is saved
+     or sent. It used to open the blank fill-in PDF, which showed none of what
+     he had typed. */
+  app.post("/api/admin/notices/:id/preview", wrap(async (req, res) => {
+    const n = (await query(`select id, employee_id from discipline_notices where id = $1`, [req.params.id])).rows[0];
+    if (!n) return res.status(404).json({ error: "no such write-up" });
+    const { html } = await signingDocument({
+      notice_id: n.id, employee_id: n.employee_id, sent_at: new Date(),
+      supervisor: clip(req.body?.supervisor).slice(0, 80) || process.env.WRITEUP_SUPERVISOR || "Matthew Brown",
+      prior: clip(req.body?.prior), required: clip(req.body?.required), comments: clip(req.body?.comments)
+    }, { html: true });
+    res.set("cache-control", "no-store").type("html").send(html);
+  }));
+
   app.post("/api/admin/writeup-signing/:id/nudge", wrap(async (req, res) => {
     if (!await ready()) return notReady(res);
     const s = await one(req.params.id);
