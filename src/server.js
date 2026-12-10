@@ -1175,7 +1175,7 @@ app.get("/admin", async (req, res, next) => {
 });
 /* The Rules and Write-ups pages, 13 November. Same sign-in as the admin page. */
 app.get("/admin/rules", (_req, res) => res.sendFile(join(root, "public", "rules.html")));
-mountRulesSheet(app, wrap, { isAdminRequest });      // all the rules on one screen, and as an image (10 Dec)
+mountRulesSheet(app, wrap, { isAdminRequest, tvTokenOk });      // all the rules on one screen, and as an image (10 Dec)
 app.get("/admin/writeups", (_req, res) => res.sendFile(join(root, "public", "writeups.html")));
 app.get("/admin/schedule", (_req, res) => res.sendFile(join(root, "public", "schedule.html")));
 mountAdminPages(app, wrap);
@@ -1215,7 +1215,7 @@ app.get("/api/me-preview", wrap(async (req, res) => {
    it is handed to a signed-in admin and nobody else. */
 app.get("/api/admin/tv-link", (_req, res) => {
   if (!TV_TOKEN) return res.status(404).json({ error: "the board has no address yet — TV_TOKEN is not set" });
-  res.json({ path: `/tv/${encodeURIComponent(TV_TOKEN)}` });
+  res.json({ path: `/tv/${encodeURIComponent(TV_TOKEN)}`, rules: `/rules/${encodeURIComponent(TV_TOKEN)}` });
 });
 
 /* What the background jobs are doing. The admin panel shows this so that
