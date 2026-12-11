@@ -53,7 +53,17 @@
   var day = function(iso){ return iso ? new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric" }) : ""; };
 
   /* blank forms kept with the hub (public/forms) */
-  var BLANK = [];
+  var BLANK = [["Donation Form.pdf","Donation Form","Items the customer gives away, with their signature"],
+    ["Limited Liability Release Form.pdf","Limited Liability Release Form","Customer releases the crew for a named risk. Header still shows the old (574) number"],
+    ["Full Liability Release Form.pdf","Full Liability Release Form","Customer releases the crew in full. Header still shows the old (574) number"],
+    ["White Glove Delivery Contract.pdf","White Glove Delivery Contract","For White Glove Delivery jobs"],
+    ["Storage Terms and Conditions.pdf","Storage Terms & Conditions","Warehouse receipt and storage contract"],
+    ["Credit Card Authorization.pdf","Credit Card Authorization","Lets us charge the customer's card (last four digits only)"],
+    ["High-Value Items Declaration.pdf","High-Value Items Declaration","Interstate moves: items worth over $100 a pound"],
+    ["Notice of Arbitration Program.pdf","Notice of Arbitration Program","Interstate moves: federal notice"],
+    ["Receipt for Federal Moving Booklets.pdf","Receipt for Federal Moving Booklets","Interstate moves: customer confirms they got the two booklets"],
+    ["Your Rights and Responsibilities When You Move.pdf","Your Rights and Responsibilities When You Move","Interstate moves: federal booklet"],
+    ["Protect Your Move Brochure.pdf","Protect Your Move Brochure","Interstate moves: federal brochure"]];
   $("blank").innerHTML = BLANK.length ? BLANK.map(function(f){
     return '<a class="doc" href="/static/forms/' + encodeURIComponent(f[0]) + '" target="_blank" rel="noopener"><span class="ic">' + PDF + '</span><div><div class="nm">' + esc(f[1]) + '</div><div class="mt">' + esc(f[2]) + '</div></div><span class="go">Open</span></a>';
   }).join("") : '<div class="empty">The blank forms are being added.</div>';
