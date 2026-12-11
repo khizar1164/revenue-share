@@ -38,6 +38,7 @@ import { mountWriteupSigning } from "./writeup-sign.js";
 import { mountRulesSheet } from "./rules-sheet.js";
 import { mountSchedule } from "./schedule.js";
 import { mountReviewsPage } from "./reviews-page.js";
+import { mountSignedForms } from "./signed-forms.js";
 import { mountCrewLogin } from "./crew-login.js";
 import { lockedPeriods, refuseIfLocked, setLock } from "./locks.js";
 import { chromePath } from "../hr/make-fillable.mjs";
@@ -1182,6 +1183,8 @@ mountAdminPages(app, wrap);
 mountConnecteamChat(app, wrap);
 mountPhotos(app, wrap);
 mountReviewsPage(app, wrap);
+mountSignedForms(app, wrap);                                    // blank and signed forms (12 Dec)
+app.get("/admin/forms", (_req, res) => res.sendFile(join(root, "public", "signed-forms.html")));
 mountCrewLogin(app, wrap, { publicUrl: PUBLIC_URL });
 
 /* One employee's private report. The id in the path is a placeholder for the
