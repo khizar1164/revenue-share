@@ -11,6 +11,7 @@
     cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
     rule: '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/>',
+    form: '<path d="M7 3h10a2 2 0 0 1 2 2v16H5V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h6M9 16h3"/><path d="m14 17 1.5 1.5L18 16"/>',
     tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'
   };
   var MAIN = [
@@ -18,7 +19,8 @@
     ["/admin/schedule", "Schedule", "cal"],
     ["/admin/reviews", "Reviews", "star", "railRv"],
     ["/admin/photos", "Photos", "cam"],
-    ["/admin/writeups", "Write-ups", "doc", "railWu"]
+    ["/admin/writeups", "Write-ups", "doc", "railWu"],
+    ["/admin/forms", "Forms", "form"]
   ];
   var SETUP = [
     ["/admin/rules", "Point rules", "rule"]

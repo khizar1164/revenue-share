@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations Hub · Forms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="/static/admin.css?v=32">
+<script src="/static/hub-nav.js?v=3"></script>
+<style>
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:26px 0 18px;border-bottom:1px solid var(--seam);margin-bottom:18px}
+  .top h1{margin:0}
+  h2{font-family:var(--cond);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--ink-3);margin:26px 0 10px}
+  .card{background:var(--panel);border:1px solid var(--seam);border-radius:11px;margin-bottom:12px;overflow:hidden}
+  .head{padding:11px 14px;border-bottom:1px solid var(--seam);font-size:14px;color:var(--ink)}
+  .head small{color:var(--ink-3);font-size:12.5px}
+  a.doc{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--seam);color:var(--ink);text-decoration:none}
+  a.doc:last-child{border-bottom:0}
+  a.doc:hover{background:rgba(240,118,46,.06)}
+  .doc .ic{width:34px;height:34px;border-radius:8px;background:rgba(240,118,46,.12);color:var(--brand);display:grid;place-items:center;flex:none}
+  .doc .ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .doc .nm{font-weight:600;font-size:14.5px}
+  .doc .mt{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .doc .mt .ok{color:#7bd88f;font-weight:600}
+  .doc .go{margin-left:auto;font-weight:700;font-size:13px;color:var(--brand)}
+  .empty{padding:14px;color:var(--ink-3);font-size:14px}
+  #q{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--seam);border-radius:9px;padding:10px 13px;width:100%;max-width:440px;margin:0 0 14px}
+  #q:focus{outline:none;border-color:var(--brand)}
+  .more{color:var(--ink-3);font-size:13px;margin:4px 2px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top"><h1>Forms</h1></div>
+
+  <h2>Blank forms</h2>
+  <p class="dek">Open, read or print. The same forms are in the company brain under Docs, Forms &amp; templates.</p>
+  <div class="card" id="blank"></div>
+
+  <h2>Signed forms from MoveitPro</h2>
+  <p class="dek">Type the job number or the customer's name. Each form opens straight from MoveitPro; nothing is copied here.</p>
+  <input id="q" type="search" placeholder="Job number or customer name" aria-label="Find signed forms" autocomplete="off">
+  <div id="out"></div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+  var PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+  var day = function(iso){ return iso ? new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric" }) : ""; };
+
+  /* blank forms kept with the hub (public/forms) */
+  var BLANK = [];
+  $("blank").innerHTML = BLANK.length ? BLANK.map(function(f){
+    return '<a class="doc" href="/static/forms/' + encodeURIComponent(f[0]) + '" target="_blank" rel="noopener"><span class="ic">' + PDF + '</span><div><div class="nm">' + esc(f[1]) + '</div><div class="mt">' + esc(f[2]) + '</div></div><span class="go">Open</span></a>';
+  }).join("") : '<div class="empty">The blank forms are being added.</div>';
+
+  var seq = 0, timer = null;
+  function show(html){ $("out").innerHTML = html; }
+  function search(q){
+    var n = ++seq;
+    if (q.replace(/^#/, "").length < 2) return show("");
+    show('<div class="empty">Asking MoveitPro…</div>');
+    fetch("/api/admin/signed-forms?q=" + encodeURIComponent(q), { credentials: "same-origin" })
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || "that did not work"); return j; }); })
+      .then(function(j){
+        if (n !== seq) return;
+        if (!j.jobs.length) return show('<div class="card"><div class="empty">No booked or completed job matches that.</div></div>');
+        show(j.jobs.map(function(x){
+          var when = x.service_date ? new Date(x.service_date.slice(0, 10) + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+          return '<div class="card"><div class="head"><b>#' + esc(x.number) + "</b> " + esc(x.customer) + ' <small>· ' + esc([when, x.service_type, x.status].filter(Boolean).join(" · ")) + "</small></div>" +
+            (x.error ? '<div class="empty">' + esc(x.error) + "</div>"
+              : x.docs.length ? x.docs.map(function(d){
+                return '<a class="doc" href="/api/admin/signed-forms/' + encodeURIComponent(x.estimate_id) + "/" + encodeURIComponent(d.id) + '" target="_blank" rel="noopener"><span class="ic">' + PDF + "</span>" +
+                  '<div><div class="nm">' + esc(d.name) + '</div><div class="mt">' + esc(d.kind) + (d.signed_at ? ' · <span class="ok">Signed ' + esc(day(d.signed_at)) + "</span>" : "") + "</div></div>" +
+                  '<span class="go">Open</span></a>';
+              }).join("") : '<div class="empty">No signed forms or files on this job yet.</div>') + "</div>";
+        }).join("") + (j.more ? '<p class="more">Showing the 8 newest. Type more of the name or the job number to narrow it.</p>' : ""));
+      })
+      .catch(function(e){ if (n === seq) show('<div class="card"><div class="empty">' + esc(e.message) + "</div></div>"); });
+  }
+  $("q").addEventListener("input", function(){ var v = this.value.trim(); clearTimeout(timer); timer = setTimeout(function(){ search(v); }, 450); });
+})();
+</script>
+</body>
+</html>
