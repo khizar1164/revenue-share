@@ -84,9 +84,10 @@
           return '<div class="card"><div class="head"><b>#' + esc(x.number) + "</b> " + esc(x.customer) + ' <small>· ' + esc([when, x.service_type, x.status].filter(Boolean).join(" · ")) + "</small></div>" +
             (x.error ? '<div class="empty">' + esc(x.error) + "</div>"
               : x.docs.length ? x.docs.map(function(d){
-                return '<a class="doc" href="/api/admin/signed-forms/' + encodeURIComponent(x.estimate_id) + "/" + encodeURIComponent(d.id) + '" target="_blank" rel="noopener"><span class="ic">' + PDF + "</span>" +
-                  '<div><div class="nm">' + esc(d.name) + '</div><div class="mt">' + esc(d.kind) + (d.signed_at ? ' · <span class="ok">Signed ' + esc(day(d.signed_at)) + "</span>" : "") + "</div></div>" +
-                  '<span class="go">Open</span></a>';
+                var href = d.ready ? "/api/admin/signed-forms/" + encodeURIComponent(x.estimate_id) + "/" + encodeURIComponent(d.id) : "https://app.moveitpro.com/estimate/" + encodeURIComponent(x.estimate_id);
+                return '<a class="doc" href="' + href + '" target="_blank" rel="noopener"><span class="ic">' + PDF + "</span>" +
+                  '<div><div class="nm">' + esc(d.name) + '</div><div class="mt">' + esc(d.kind) + (d.signed_at ? ' · <span class="ok">Signed ' + esc(day(d.signed_at)) + "</span>" : "") + (d.where ? " · " + esc(d.where) : "") + "</div></div>" +
+                  '<span class="go">' + (d.ready ? "Open" : "MoveitPro") + "</span></a>";
               }).join("") : '<div class="empty">No signed forms or files on this job yet.</div>') + "</div>";
         }).join("") + (j.more ? '<p class="more">Showing the 8 newest. Type more of the name or the job number to narrow it.</p>' : ""));
       })

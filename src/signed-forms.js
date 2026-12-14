@@ -16,6 +16,12 @@ import { get as mipGet, configured as mipConfigured } from "./moveitpro.js";
 
 const MAX_JOBS = 8;
 const KIND = d => d.kind === "file" ? "Uploaded file" : d.document_type === "bol" ? "Bill of Lading" : d.document_type === "pdf_overlay" ? "Form" : "Signed document";
+/* Only file_status "available" has a file to hand out. Liability releases are
+   "no_file" (drawn from the job's data, never stored as a PDF) and some Bills
+   of Lading are "not_captured" until opened in MoveitPro: those open the job
+   in MoveitPro instead of an error page (14 Dec). */
+const mipJobUrl = id => `https://app.moveitpro.com/estimate/${encodeURIComponent(id)}`;
+const WHERE = { no_file: "Only in MoveitPro (it keeps no PDF of this form)", not_captured: "Opens in MoveitPro (no PDF made yet)", unavailable: "Opens in MoveitPro (file could not be read)" };
 const documentsOf = async id => { const d = await mipGet(`/v1/estimates/${encodeURIComponent(id)}/documents`); return Array.isArray(d) ? d : []; };
 
 async function mirrorReady() {
@@ -46,7 +52,8 @@ export function mountSignedForms(app, wrap) {
       try { docs = await documentsOf(r.id); } catch (e) { error = "MoveitPro did not answer for this job"; console.warn("signed forms:", e.message); }
       return { estimate_id: r.id, number: r.number, status: r.status, service_date: r.service_date, service_type: r.service_type,
                customer: r.customer || r.company || "Customer", error,
-               docs: docs.map(d => ({ id: d.id, name: d.name, kind: KIND(d), signed_at: d.signed_at || null }))
+               docs: docs.map(d => { const ready = d.file_status === "available" && !!d.url;
+                                return { id: d.id, name: d.name, kind: KIND(d), signed_at: d.signed_at || null, ready, where: ready ? null : (WHERE[d.file_status] || "Opens in MoveitPro") }; })
                          .sort((a, b) => (b.signed_at ? 1 : 0) - (a.signed_at ? 1 : 0) || String(a.name).localeCompare(String(b.name))) };
     }));
     res.json({ jobs, more: rows.length > MAX_JOBS });
@@ -57,7 +64,7 @@ export function mountSignedForms(app, wrap) {
     res.set("cache-control", "no-store");
     const d = (await documentsOf(req.params.est)).find(x => String(x.id) === String(req.params.doc));
     if (!d) return res.status(404).type("text").send("That form is no longer on the job in MoveitPro.");
-    if (!d.url || !/^https:\/\//.test(d.url)) return res.status(409).type("text").send("MoveitPro is still preparing that file. Try again in a minute.");
+    if (d.file_status !== "available" || !d.url || !/^https:\/\//.test(d.url)) return res.redirect(302, mipJobUrl(req.params.est));
     res.redirect(302, d.url);
   }));
 }
