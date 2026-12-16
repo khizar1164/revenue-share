@@ -42,7 +42,11 @@ export function mountSchedule(app, wrap, { previewing = false } = {}) {
     if (!id) return res.status(401).json({ error: "not signed in" });
     if (!await ok()) return res.json({ read_at: null, jobs: [] });
     const rows = (await query(`select data from company_brain.schedule_jobs where $1 = any(crew_ids) and service_date >= ${TODAY}`, [String(id)])).rows.map(r => r.data).sort(order);
-    const jobs = rows.map(j => {
+    /* 17 Dec: the last three days too, so the crew can still send the review
+       link after the job (they forgot, or the customer was not there) */
+    const past = (await query(`select data from company_brain.schedule_jobs where $1 = any(crew_ids)
+                                and service_date between ${TODAY} - 3 and ${TODAY} - 1`, [String(id)])).rows.map(r => r.data).sort(order).reverse();
+    const shape = j => {
       const mine = (j.crews || []).find(c => (c.members || []).some(m => m.id === String(id))) || { trucks: [], members: [] };
       const me = mine.members.find(m => m.id === String(id));
       return {
@@ -52,7 +56,7 @@ export function mountSchedule(app, wrap, { previewing = false } = {}) {
         crew: mine.members.filter(m => m.id !== String(id)).map(m => ({ name: m.name, role: m.role })),
         other_trucks: (j.crews || []).filter(c => c !== mine).map(c => c.trucks.join(" + ")).filter(Boolean)
       };
-    });
-    res.json({ read_at: await readAt(), jobs });
+    };
+    res.json({ read_at: await readAt(), jobs: rows.map(shape), recent: past.map(shape).filter(j => j.number) });
   }));
 }

@@ -2,9 +2,13 @@
 
    Today's job card has an Ask for a review button. Tapping it gets the job's
    own review link from the company brain and shows it on the phone: a code
-   for the customer to scan when the brain sends one, a Text it button that
-   opens the phone's messages with the link filled in, and Copy link. The
-   customer lands on our review page with Google, Facebook and BBB. */
+   for the customer to scan, Text it to the customer, and Copy link. The
+   customer lands on our review page with Google, Facebook and BBB.
+
+   17 Dec (Andrew): Text it to the customer has the brain send the link from
+   our number by text and email (not from the crew's own phone), and jobs from
+   the last 3 days have a Send the review link button, for when the crew forgot
+   or the customer was not there. Once per job. */
 (function () {
   "use strict";
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); };
@@ -36,16 +40,36 @@
     b.addEventListener("click", function (e) { if (e.target === b || e.target.closest("[data-rv-close]")) close(); });
     document.body.appendChild(b);
   }
-  function show(d) {
-    var msg = "Thanks for moving with Immediate Movers! A quick review would mean a lot to our crew: " + d.url;
+  function when(iso) {
+    var t = new Date(iso);
+    return t.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short" }) + " " +
+      t.toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" }).toLowerCase().replace(" ", "");
+  }
+  function sentLine(d) {
+    var who = d.customer || "the customer";
+    if (/^sent/.test(d.sent || "")) {
+      var by = (d.sent.split(":")[1] || "").split("+");
+      return { ok: true, text: "Sent to " + who + " by " + (by.length > 1 ? "text and email" : by[0] || "text") + " from our number. Thank you!" };
+    }
+    if (d.sent === "queued") return { ok: true, text: "It goes out to " + who + " at 10 am, from our number." };
+    if (d.sent === "already") return { ok: true, text: "Already sent to " + who + (d.sent_at ? " (" + when(d.sent_at) + ")" : "") + "." };
+    if (d.sent === "not_sent") return { ok: false, text: "Not sent: " + (d.why || "something went wrong") + ". Ask the office." };
+    return null;
+  }
+  function show(d, job) {
     var status = d.clicked ? "They opened it and tapped " + (d.clicked === "bbb" ? "BBB" : d.clicked.charAt(0).toUpperCase() + d.clicked.slice(1)) + ". Thank you!"
       : d.opened ? "They opened the link." : "";
-    sheet("<h3>Ask for a review</h3>" +
-      "<p>" + (d.qr ? "Have " + esc(d.customer || "the customer") + " scan this with their phone camera." : "Text the link to " + esc(d.customer || "the customer") + ", or show them this screen.") + "</p>" +
+    var s = sentLine(d), done = s && s.ok;
+    var qr = d.qr && !d.past;
+    sheet("<h3>" + (d.past ? "Send the review link" : "Ask for a review") + "</h3>" +
+      (done ? "" : "<p>" + (d.past ? "Tap below and we text and email " + esc(d.customer || "the customer") + " the link from our company number."
+                : qr ? "Have " + esc(d.customer || "the customer") + " scan this with their phone camera, or send it to them."
+                : "Show " + esc(d.customer || "the customer") + " this link, or send it to them.") + "</p>") +
       (status ? '<div class="rv-st">' + esc(status) + "</div>" : "") +
-      (d.qr ? '<div class="rv-qr">' + d.qr + "</div>" : '<div class="rv-link">' + esc(d.url) + "</div>") +
+      (s ? '<div class="rv-st' + (s.ok ? "" : " rv-err") + '">' + esc(s.text) + "</div>" : "") +
+      (qr ? '<div class="rv-qr">' + d.qr + "</div>" : '<div class="rv-link">' + esc(d.url) + "</div>") +
       '<div class="rv-acts">' +
-        '<a class="rv-b go" href="sms:?&body=' + encodeURIComponent(msg) + '">Text it to the customer</a>' +
+        (done ? "" : '<button type="button" class="rv-b go" data-rv-send="' + esc(job) + '">Text it to the customer</button>') +
         '<button type="button" class="rv-b" data-rv-copy="' + esc(d.url) + '">Copy link</button>' +
         '<button type="button" class="rv-b" data-rv-close>Done</button>' +
       "</div>");
@@ -58,16 +82,18 @@
       (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { cp.textContent = "Copied"; }, function () { cp.textContent = u; });
       return;
     }
-    var b = e.target.closest("[data-rvask]");
+    var snd = e.target.closest("[data-rv-send]");
+    var b = snd || e.target.closest("[data-rvask]");
     if (!b || b.disabled) return;
+    var job = b.getAttribute(snd ? "data-rv-send" : "data-rvask");
     b.disabled = true;
     var was = b.textContent;
-    b.textContent = "Getting the link…";
+    b.textContent = snd ? "Sending…" : "Getting the link…";
     fetch("/api/me/review-ask", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ job: b.getAttribute("data-rvask"),
+      body: JSON.stringify({ job: job, send: !!snd,
         employee: (location.pathname.match(/\/me\/([0-9a-f-]{36})/i) || [])[1] || undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "That did not work. Try again."); return j; }); })
-      .then(show)
+      .then(function (d) { show(d, job); })
       .catch(function (err) { sheet('<h3>Ask for a review</h3><p class="rv-err">' + esc(err.message) + '</p><div class="rv-acts"><button type="button" class="rv-b" data-rv-close>Close</button></div>'); })
       .then(function () { b.disabled = false; b.textContent = was; });
   });

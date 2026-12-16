@@ -393,6 +393,12 @@
     <!-- 8 Dec: this person's jobs in the MoveitPro dispatch -->
     <section id="nextJobs" hidden><div id="njList"></div></section>
     <div class="noticket" id="njEmpty">No jobs on the schedule for you in the next two weeks.</div>
+    <!-- 17 Dec: the last few days, to send the review link after the job -->
+    <section id="recentJobs" hidden>
+      <div class="sec"><h3>Last few days</h3></div>
+      <p class="panesub">Forgot to ask for a review, or the customer was not there? Send them the link from here.</p>
+      <div id="rjList"></div>
+    </section>
   </div>
 
   <!-- POINTS -->
@@ -803,8 +809,9 @@
                   (j.hours ? (j.window ? " · " : "") + "about " + esc(j.hours) + " h" : "") +
                   (j.service ? (j.window || j.hours ? " · " : "") + esc(j.service) : "") +
                   (j.other_trucks && j.other_trucks.length ? "<br>Also on this job: " + esc(j.other_trucks.join(", ")) : "") + "</div>" : "") +
-        /* 16 Dec: on the day of the job, ask the customer for a review (crew-review.js) */
-        (j.date === today && j.number ? '<button type="button" class="rvask" data-rvask="' + esc(j.number) + '">Ask for a review</button>' : "") +
+        /* 16 Dec: on the day of the job, ask the customer for a review (crew-review.js);
+           17 Dec: and up to 3 days after, to have it sent to them */
+        ((j.date === today || j.past) && j.number ? '<button type="button" class="rvask" data-rvask="' + esc(j.number) + '">' + (j.past ? "Send the review link" : "Ask for a review") + "</button>" : "") +
       "</div></div>";
   }
   function loadJobs(){
@@ -813,6 +820,10 @@
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){
         var jobs = d && d.jobs || [];
+        var recent = (d && d.recent || []).map(function(j){ j.past = true; return j; });
+        var tday = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+        $("recentJobs").hidden = !recent.length;
+        $("rjList").innerHTML = recent.map(function(j){ return ticketHtml(j, tday, false); }).join("");
         $("nextJobs").hidden = !jobs.length;
         $("njEmpty").hidden = !!jobs.length;
         $("allJobsBtn").hidden = jobs.length < 2;
