@@ -5,6 +5,10 @@
  * same one) over the same signed link as crew tasks, and the page shows it as
  * a code for the customer to scan, or a text to send. The brain checks that
  * the job is on today's schedule for the signed-in person.
+ *
+ * 17 Dec (Andrew): Text it to the customer has the brain send the link from
+ * our number, by text and email, and it works for jobs up to 3 days back, so
+ * the crew can still send it if they forgot or the customer was not there.
  */
 import { sessionFor, readCookie, isAdminRequest } from "./auth.js";
 
@@ -23,7 +27,7 @@ export function mountReviewAsk(app, wrap) {
     const r = await fetch(`${brain()}/hooks/review-ask`, {
       method: "POST",
       headers: { authorization: `Bearer ${process.env.BRAIN_LINK_SECRET}`, "content-type": "application/json" },
-      body: JSON.stringify({ employee_id: String(m.id), job_number: job }),
+      body: JSON.stringify({ employee_id: String(m.id), job_number: job, send: req.body?.send === true }),
       signal: AbortSignal.timeout(20000)
     });
     const out = await r.json().catch(() => ({ error: "The brain did not answer." }));
