@@ -64,7 +64,8 @@
     var was = b.textContent;
     b.textContent = "Getting the link…";
     fetch("/api/me/review-ask", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ job: b.getAttribute("data-rvask") }) })
+      body: JSON.stringify({ job: b.getAttribute("data-rvask"),
+        employee: (location.pathname.match(/\/me\/([0-9a-f-]{36})/i) || [])[1] || undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "That did not work. Try again."); return j; }); })
       .then(show)
       .catch(function (err) { sheet('<h3>Ask for a review</h3><p class="rv-err">' + esc(err.message) + '</p><div class="rv-acts"><button type="button" class="rv-b" data-rv-close>Close</button></div>'); })

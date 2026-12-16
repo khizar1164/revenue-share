@@ -6,13 +6,16 @@
  * a code for the customer to scan, or a text to send. The brain checks that
  * the job is on today's schedule for the signed-in person.
  */
-import { sessionFor, readCookie } from "./auth.js";
+import { sessionFor, readCookie, isAdminRequest } from "./auth.js";
 
 const brain = () => (process.env.BRAIN_URL || "").replace(/\/$/, "");
 
 export function mountReviewAsk(app, wrap) {
   app.post("/api/me/review-ask", wrap(async (req, res) => {
-    const m = await sessionFor(readCookie(req));
+    /* an admin looking at someone's page (/me/<id>) asks as that person, the
+       same rule as their jobs list */
+    const asked = String(req.body?.employee || "");
+    const m = asked && isAdminRequest(req) ? { id: asked } : await sessionFor(readCookie(req));
     if (!m || !m.id) return res.status(401).json({ error: "not signed in" });
     const job = String(req.body?.job || "").trim();
     if (!/^\d{1,9}$/.test(job)) return res.status(400).json({ error: "which job?" });
