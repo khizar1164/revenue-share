@@ -37,6 +37,7 @@ import { mountCrewTasks } from "./crew-tasks.js";
 import { mountWriteupSigning } from "./writeup-sign.js";
 import { mountRulesSheet } from "./rules-sheet.js";
 import { mountSchedule } from "./schedule.js";
+import { mountReviewAsk } from "./review-ask.js";
 import { mountReviewsPage } from "./reviews-page.js";
 import { mountSignedForms } from "./signed-forms.js";
 import { mountCrewLogin } from "./crew-login.js";
@@ -395,6 +396,7 @@ async function currentEmployee(req) {
 mountCrewTasks(app, wrap);                         // tasks from the office, on the crew's own page
 mountWriteupSigning(app, wrap, { isAdminRequest }); // write-ups sent to sign on the crew's own page (10 Dec)
 mountSchedule(app, wrap, { previewing: PREVIEWING }); // the dispatch schedule: admin page and each mover's own jobs (8 Dec)
+mountReviewAsk(app, wrap);                         // Ask for a review on today's job: the brain makes the link (16 Dec)
 
 app.get("/api/me", wrap(async (req, res) => {
   const me = await currentEmployee(req);
