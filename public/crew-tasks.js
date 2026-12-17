@@ -66,7 +66,7 @@
       steps = '<div class="ct-row">' + (!standalone && installEvt ? '<button class="ct-btn ghost sm" data-ct="install">Add to home screen</button>' : "") +
         '<button class="ct-btn sm" data-ct="push">Turn on notifications</button></div>';
     }
-    return '<div class="ct-setup"><div class="ct-setup-h"><span class="ct-ico">' + ICON.bell + '</span><b>Get a notification when the office gives you a task</b></div>' + steps + "</div>";
+    return '<div class="ct-setup"><div class="ct-setup-h"><span class="ct-ico">' + ICON.bell + '</span><b>Get a notification when a job is done (to ask for the review) or the office gives you a task</b></div>' + steps + "</div>";
   }
 
   /* ------------------------------------------------------- the board */
