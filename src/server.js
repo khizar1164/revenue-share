@@ -39,6 +39,7 @@ import { mountRulesSheet } from "./rules-sheet.js";
 import { mountSchedule } from "./schedule.js";
 import { mountReviewAsk } from "./review-ask.js";
 import { mountReviewsPage } from "./reviews-page.js";
+import { mountCrewMonths, employedRange, inRange, monthName } from "./crew-months.js";
 import { mountSignedForms } from "./signed-forms.js";
 import { mountCrewLogin } from "./crew-login.js";
 import { lockedPeriods, refuseIfLocked, setLock } from "./locks.js";
@@ -397,14 +398,26 @@ mountCrewTasks(app, wrap);                         // tasks from the office, on 
 mountWriteupSigning(app, wrap, { isAdminRequest }); // write-ups sent to sign on the crew's own page (10 Dec)
 mountSchedule(app, wrap, { previewing: PREVIEWING }); // the dispatch schedule: admin page and each mover's own jobs (8 Dec)
 mountReviewAsk(app, wrap);                         // Ask for a review on today's job: the brain makes the link (16 Dec)
+mountCrewMonths(app, wrap, { currentEmployee, root }); // the board and rules for any month a mover worked here (#138, 17 Dec)
+
+/* A mover sees only the months they worked here (#138): anything else is refused,
+   and the report says which months those are, for the month switcher. */
+async function myMonths(me, year, month, res) {
+  const range = await employedRange(me.id), ym = `${year}-${String(month).padStart(2, "0")}`;
+  if (inRange(range, ym)) return range;
+  res.status(403).json({ error: `You can see ${monthName(range.from)}${range.to !== range.from ? ` to ${monthName(range.to)}` : ""}, the months you worked here.`,
+                         employed_from: range.from, employed_to: range.to });
+  return null;
+}
 
 app.get("/api/me", wrap(async (req, res) => {
   const me = await currentEmployee(req);
   if (!me) return res.status(401).json({ error: "not signed in" });
   const { year, month } = askedPeriod(req);
+  const range = await myMonths(me, year, month, res); if (!range) return;
   const [detail, y] = await Promise.all([forEmployee(year, month, me.id), ytd(year, month)]);
   if (!detail) return res.status(404).json({ error: "no report for you this month" });
-  res.json(reportView(detail, y));
+  res.json({ ...reportView(detail, y), employed_from: range.from, employed_to: range.to });
 }));
 
 /**
@@ -421,9 +434,10 @@ app.get("/api/me/:employeeId", wrap(async (req, res) => {
 
   const id = me ? me.id : req.params.employeeId;
   const { year, month } = askedPeriod(req);
+  const range = me ? await myMonths(me, year, month, res) : await employedRange(id); if (!range) return;
   const [detail, y] = await Promise.all([forEmployee(year, month, id), ytd(year, month)]);
   if (!detail) return res.status(404).json({ error: "no report for that person this month" });
-  res.json(reportView(detail, y));
+  res.json({ ...reportView(detail, y), employed_from: range.from, employed_to: range.to });
 }));
 
 /* --------------------------------------------------------------- admin ---- */

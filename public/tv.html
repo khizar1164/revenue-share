@@ -235,6 +235,16 @@
      which is what the wall screen does — but in the first days of a new month
      you may want it still showing the one being closed out. */
   var MONTH = (location.search.match(/[?&]month=(\d{4}-\d{2})/) || [])[1] || "";
+  /* A mover's own copy of the board (#138, 17 Dec): /me/board?month=, signed in,
+     one month only and never rotating, with a way back to their page. */
+  var CREW = /^\/me\/board/.test(location.pathname);
+  if (CREW && !MONTH) MONTH = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }).slice(0, 7);
+  if (CREW) {
+    var back = document.createElement("a");
+    back.href = "/me?month=" + MONTH; back.textContent = "\u2190 My page";
+    back.setAttribute("style", "position:fixed;top:10px;left:10px;z-index:9;font:700 14px system-ui,sans-serif;color:#fff;background:#FF5500;padding:9px 14px;border-radius:10px;text-decoration:none");
+    document.body.appendChild(back);
+  }
   var REFRESH_MS = 60000;
 
   /* Matthew asked for last month on the wall as well as this one, 2 October.
@@ -458,9 +468,13 @@
   }
 
   function fetchBoard(month){
-    return fetch("/api/board/" + encodeURIComponent(TOKEN) + (month ? "?month=" + month : ""),
-                 { cache: "no-store" })
+    return fetch((CREW ? "/api/me/board" : "/api/board/" + encodeURIComponent(TOKEN)) + (month ? "?month=" + month : ""),
+                 { cache: "no-store", credentials: "same-origin" })
       .then(function(r){
+        if (CREW && r.status === 401) { location.href = "/me"; throw new Error("not signed in"); }
+        if (CREW && r.status === 403) return r.json().then(function(b){
+          $("err").style.display = "block"; $("err").textContent = b.error; throw new Error(b.error);
+        });
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       });

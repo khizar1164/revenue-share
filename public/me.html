@@ -191,6 +191,9 @@
     font-size:14px;border-radius:14px;padding:12px 16px;cursor:pointer;width:100%}
 
   .monthrow{margin:0 0 12px}
+  /* #138: the break-room board and the rules for the month shown */
+  .monthlinks{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+  .monthlinks a{font-size:14px;font-weight:700;color:var(--ink);text-decoration:none;padding:9px 14px;border:1px solid var(--seam);border-radius:12px;background:var(--panel)}
   .monthrow label{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px 2px}
   .histhead{font-family:var(--cond);font-weight:800;font-size:14px;color:var(--ink);margin:20px 0 4px}
   .private{font-size:11.5px;color:var(--ink-3);text-align:center;margin:18px 0 0}
@@ -439,6 +442,7 @@
     <div class="monthrow" id="monthRow" hidden>
       <label for="monthPick">Month shown</label>
       <select id="monthPick"></select>
+      <div class="monthlinks" id="monthLinks"><a id="boardLink" href="/me/board">Board for this month</a><a id="rulesLink" href="/me/rules">Rules for this month</a></div>
     </div>
     <section class="card">
       <h2>Eligibility</h2>
@@ -495,12 +499,17 @@
      and preview). The month switcher reloads the same way. */
   var mode = "me";
 
-  /* Every month from the start of the programme to now, newest first. */
+  /* Every month this person worked here (#138), or from the start of the
+     programme to now when the server does not say, newest first. */
   function buildMonths(d){
-    if (!d.program_start) { $("monthRow").hidden = true; return; }
-    var s = String(d.program_start).split("-"), y = +s[0], m = +s[1];
+    var cur0 = String(d.period).slice(0,7);
+    $("boardLink").href = "/me/board?month=" + cur0;
+    $("rulesLink").href = "/me/rules?month=" + cur0;
+    if (!d.program_start && !d.employed_from) { $("monthRow").hidden = true; return; }
+    var s = String(d.employed_from || d.program_start).split("-"), y = +s[0], m = +s[1];
     var now = new Date(), ey = now.getFullYear(), em = now.getMonth() + 1;
-    var cur = String(d.period).slice(0,7), opts = [];
+    if (d.employed_to) { var t = String(d.employed_to).split("-"); ey = +t[0]; em = +t[1]; }
+    var cur = cur0, opts = [];
     while (y < ey || (y === ey && m <= em)) {
       opts.push(y + "-" + (m < 10 ? "0" : "") + m);
       m++; if (m > 12) { m = 1; y++; }
@@ -934,7 +943,15 @@
           $("signout").hidden = false;
         });
         if (r.status === 401) return preview();
-        return r.json().then(function(b){ throw new Error(b.error || "HTTP " + r.status); });
+        return r.json().then(function(b){
+          /* a month they did not work here (#138): show their latest month instead */
+          if (r.status === 403 && b.employed_to && month !== b.employed_to) {
+            month = b.employed_to; qs = "?month=" + month;
+            history.replaceState(null, "", location.pathname + qs);
+            return loadReport();
+          }
+          throw new Error(b.error || "HTTP " + r.status);
+        });
       })
       .catch(function(e){
         $("app").hidden = false;

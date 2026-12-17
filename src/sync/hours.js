@@ -242,7 +242,10 @@ export async function importHours(google, spreadsheetId, { period, log = () => {
           `insert into hours (employee_id, period, hours, recorded_by)
            values ($1,$2,$3,'sheet')
            on conflict (employee_id, period) do update
-             set hours = excluded.hours, updated_at = now(), recorded_by = 'sheet'`,
+             set hours = excluded.hours, updated_at = now(), recorded_by = 'sheet'
+             /* the brain writes each month's hours straight from Connecteam at 8 pm
+                (#139, 17 Dec); the sheet no longer overwrites those */
+             where hours.recorded_by is distinct from 'connecteam'`,
           [employeeId, p, Math.round(hours * 100) / 100]);
         written++;
       }
