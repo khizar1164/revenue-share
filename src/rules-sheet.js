@@ -52,7 +52,10 @@ function label(text) {
 }
 const tone = p => p > 0 ? "plus" : p >= -1 ? "one" : p === -2 ? "two" : p === -3 ? "three" : p <= -10 ? "ten" : "five";
 
-export async function rulesSheetHtml({ toolbar = false, screen = false } = {}) {
+export async function rulesSheetHtml({ toolbar = false, screen = false, crew = null } = {}) {
+  /* a mover looking at one month from their own page (#138): a bar back to it,
+     and the same page fit as the admin view */
+  const bar = toolbar || !!crew;
   const rules = await pointRules();
   const f = fixedRules();
   const asOf = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" });
@@ -71,7 +74,7 @@ export async function rulesSheetHtml({ toolbar = false, screen = false } = {}) {
     --brand:#FF5500;--grey:#787576;--good:#2fb36a;--warn:#fab219;--crit:#e0453a;
     --sans:"DM Sans",system-ui,sans-serif;--cond:"Montserrat","DM Sans",system-ui,sans-serif}
   *{box-sizing:border-box}
-  html,body{margin:0;background:${toolbar ? "#2a2a2a" : "var(--plane)"};font-family:var(--sans);color:var(--ink-2)}
+  html,body{margin:0;background:${bar ? "#2a2a2a" : "var(--plane)"};font-family:var(--sans);color:var(--ink-2)}
   ${screen ? "html,body{width:100%;height:100%;overflow:hidden;cursor:none}" : ""}
   #sheet{width:1920px;height:1080px;background:var(--plane);padding:34px 44px 28px;display:flex;flex-direction:column;gap:20px;overflow:hidden;transform-origin:0 0}
   .top{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:3px solid var(--brand);padding-bottom:14px}
@@ -117,6 +120,8 @@ export async function rulesSheetHtml({ toolbar = false, screen = false } = {}) {
   .bar span{color:#8e8a88;font-size:13.5px;margin-left:6px}
   .wrap{padding:16px;overflow:hidden}
 </style></head><body>
+${crew ? `<div class="bar"><a href="/me?month=${esc(crew.ym)}">&larr; My page</a><a href="/me/board?month=${esc(crew.ym)}">Board</a>
+<span>Rules for ${esc(crew.month)}.${crew.hoursWaived ? " The hours minimum was waived that month." : ""}${crew.current ? "" : " Point values are shown as they are today."}</span></div><div class="wrap" id="wrap">` : ""}
 ${toolbar ? `<div class="bar"><a href="/admin/rules">&larr; Point rules</a><a class="go" href="/api/admin/rules/sheet.png" download>Download image for slides</a>
 <a id="tvRules" hidden target="_blank" rel="noopener">Link for the TV</a>
 <span>1920 &times; 1080, the size of a slide. Built from the rules as they are today.</span></div><div class="wrap" id="wrap">` : ""}
@@ -137,7 +142,7 @@ ${toolbar ? `<div class="bar"><a href="/admin/rules">&larr; Point rules</a><a cl
   </div>
   <div class="foot"><span>Everyone starts every month on <b>${f.startPoints} points</b>.</span><span>Your own points, hours and share: <b>share.immediatemover.com</b></span></div>
 </div>
-${toolbar ? `</div><script src="/static/rules-sheet-fit.js?v=2"></script>` : ""}
+${bar ? `</div><script src="/static/rules-sheet-fit.js?v=2"></script>` : ""}
 ${screen ? `<script src="/static/rules-sheet-fit.js?v=2" data-screen="1"></script>` : ""}
 </body></html>`;
 }
