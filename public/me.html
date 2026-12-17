@@ -312,7 +312,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Immediate Movers">
 <script src="/static/webauthn.js"></script>
-<script src="/static/crew-tasks.js?v=3" defer></script>
+<script src="/static/crew-tasks.js?v=4" defer></script>
 <script src="/static/crew-writeups.js?v=1" defer></script>
 <script src="/static/crew-review.js?v=2" defer></script>
 </head>
@@ -836,6 +836,7 @@
         $("ticket").innerHTML = ticketHtml(jobs[0], today, true);
         $("njList").innerHTML = jobs.map(function(j){ return ticketHtml(j, today, true); }).join("");
       })
+      .then(openAsked)
       .catch(function(){ $("nextJobs").hidden = true; });
   }
 
@@ -855,8 +856,28 @@
     var b = e.target.closest("[data-go]"); if (!b) return;
     showTab(b.getAttribute("data-go"), true);
   });
-  window.addEventListener("hashchange", function(){ showTab(location.hash.slice(1)); });
-  showTab(location.hash.slice(1));
+  /* 17 Dec: the "job done, ask for a review" notification opens #review-<job>:
+     the Jobs tab, with that job's review screen open once the jobs are in */
+  var askFor = null;
+  function reviewHash(){
+    var m = /^#review-(\d{1,9})$/.exec(location.hash);
+    if (!m) return false;
+    askFor = m[1];
+    history.replaceState(null, "", location.pathname + location.search + "#jobs");
+    showTab("jobs");
+    return true;
+  }
+  function openAsked(){
+    if (!askFor) return;
+    var b = document.querySelector('[data-rvask="' + askFor + '"]');
+    askFor = null;
+    if (b) b.click();
+  }
+  window.addEventListener("hashchange", function(){
+    if (reviewHash()) { if ($("ticket") && $("ticket").innerHTML) openAsked(); return; }
+    showTab(location.hash.slice(1));
+  });
+  if (!reviewHash()) showTab(location.hash.slice(1));
 
   function showSignIn(msg, bad){
     $("app").hidden = true;
