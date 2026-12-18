@@ -46,6 +46,9 @@
     box.hidden = false;
     box.innerHTML =
       '<div class="soc-head"><b>Help our posts</b><span>' + (w.score ? "This week: " + w.score + " pts" + (w.rank ? " · #" + w.rank + " of " + w.people : "") : "Like, comment, share") + "</span></div>" +
+      /* names first, until given; then the form goes away (a small Change link stays at the end) */
+      (st.view ? (named ? "" : '<div class="soc-me soc-top">No Facebook or Instagram name given yet</div>') :
+       !named || st.editing ? handlesForm(h) : "") +
       '<div class="soc-post">' + (p0.cover ? '<img class="soc-cover" src="' + esc(p0.cover) + '" alt="" loading="lazy">' : "") +
         '<div class="soc-body"><div class="soc-day">' + (p0.kind === "reel" ? "Reel" : "Post") + " · " + esc(p0.day) + '</div><div class="soc-cap">' + esc(p0.caption) + "</div>" + seen(p0) + "</div></div>" +
       buttons(p0) +
@@ -54,10 +57,8 @@
         (st.more ? rest.map(function (p) {
           return '<div class="soc-row">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="" loading="lazy">' : "") + '<div><div class="soc-day">' + (p.kind === "reel" ? "Reel" : "Post") + " · " + esc(p.day) + "</div>" + seen(p) + buttons(p) + "</div></div>";
         }).join("") : "") : "") +
-      (st.view ? '<div class="soc-me">' + (named ? (h.fb_name ? "Facebook: " + esc(h.fb_name) : "") + (h.fb_name && h.ig_username ? " · " : "") + (h.ig_username ? "Instagram: @" + esc(h.ig_username) : "") : "No Facebook or Instagram name given yet") + "</div>" :
-       !named || st.editing ? handlesForm(h) :
-        '<div class="soc-me">' + (h.fb_name ? "Facebook: " + esc(h.fb_name) : "") + (h.fb_name && h.ig_username ? " · " : "") + (h.ig_username ? "Instagram: @" + esc(h.ig_username) : "") +
-        ' <button type="button" class="soc-link" data-socedit="1">Change</button></div>');
+      (!named || st.editing ? "" : '<div class="soc-me">' + (h.fb_name ? "Facebook: " + esc(h.fb_name) : "") + (h.fb_name && h.ig_username ? " · " : "") + (h.ig_username ? "Instagram: @" + esc(h.ig_username) : "") +
+        (st.view ? "" : ' <button type="button" class="soc-link" data-socedit="1">Change</button>') + "</div>");
   }
   function load() { return api("GET", "/api/me/social" + (st.view ? "?employee=" + encodeURIComponent(st.view) : "")).then(function (j) { st.data = j; draw(); }).catch(function () { /* the card just stays hidden */ }); }
 
