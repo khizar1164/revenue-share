@@ -120,7 +120,7 @@ export async function rulesSheetHtml({ toolbar = false, screen = false, crew = n
   .bar span{color:#8e8a88;font-size:13.5px;margin-left:6px}
   .wrap{padding:16px;overflow:hidden}
 </style></head><body>
-${crew ? `<div class="bar"><a href="/me?month=${esc(crew.ym)}">&larr; My page</a><a href="/me/board?month=${esc(crew.ym)}">Board</a>
+${crew ? `<div class="bar"><a href="${crew.who ? `/me/${esc(crew.who)}` : "/me"}?month=${esc(crew.ym)}">&larr; ${crew.who ? "Back" : "My page"}</a><a href="/me/board?month=${esc(crew.ym)}${crew.who ? `&employee=${esc(crew.who)}` : ""}">Board</a>
 <span>Rules for ${esc(crew.month)}.${crew.hoursWaived ? " The hours minimum was waived that month." : ""}${crew.current ? "" : " Point values are shown as they are today."}</span></div><div class="wrap" id="wrap">` : ""}
 ${toolbar ? `<div class="bar"><a href="/admin/rules">&larr; Point rules</a><a class="go" href="/api/admin/rules/sheet.png" download>Download image for slides</a>
 <a id="tvRules" hidden target="_blank" rel="noopener">Link for the TV</a>

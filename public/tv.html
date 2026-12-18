@@ -239,9 +239,11 @@
      one month only and never rotating, with a way back to their page. */
   var CREW = /^\/me\/board/.test(location.pathname);
   if (CREW && !MONTH) MONTH = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }).slice(0, 7);
+  /* "View as" (#142): an admin looking at someone's board */
+  var AS = CREW ? ((location.search.match(/[?&]employee=([0-9a-f-]{36})/i) || [])[1] || "") : "";
   if (CREW) {
     var back = document.createElement("a");
-    back.href = "/me?month=" + MONTH; back.textContent = "\u2190 My page";
+    back.href = (AS ? "/me/" + AS : "/me") + "?month=" + MONTH; back.textContent = AS ? "\u2190 Back" : "\u2190 My page";
     back.setAttribute("style", "position:fixed;top:10px;left:10px;z-index:9;font:700 14px system-ui,sans-serif;color:#fff;background:#FF5500;padding:9px 14px;border-radius:10px;text-decoration:none");
     document.body.appendChild(back);
   }
@@ -468,7 +470,7 @@
   }
 
   function fetchBoard(month){
-    return fetch((CREW ? "/api/me/board" : "/api/board/" + encodeURIComponent(TOKEN)) + (month ? "?month=" + month : ""),
+    return fetch((CREW ? "/api/me/board" : "/api/board/" + encodeURIComponent(TOKEN)) + (month ? "?month=" + month : "") + (AS ? (month ? "&" : "?") + "employee=" + AS : ""),
                  { cache: "no-store", credentials: "same-origin" })
       .then(function(r){
         if (CREW && r.status === 401) { location.href = "/me"; throw new Error("not signed in"); }

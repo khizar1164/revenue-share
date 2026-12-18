@@ -40,13 +40,24 @@ async function pass(r, res) {
   res.status(r.status).type(ct || "application/octet-stream").set("cache-control", "private, max-age=3600").send(Buffer.from(await r.arrayBuffer()));
 }
 
-export function mountCrewTasks(app, wrap) {
+export function mountCrewTasks(app, wrap, { isAdminRequest = () => false, previewing = false } = {}) {
   const signedIn = fn => wrap(async (req, res) => {
     const m = await me(req);
     if (!m) return res.status(401).json({ error: "not signed in" });
     return fn(req, res, m);
   });
-  app.get("/api/me/tasks", signedIn(async (req, res, m) => pass(await ask("GET", "/hooks/crew/tasks", { email: m.email }), res)));
+  /* "View as" (#142): an admin sees someone's tasks as they do, read only */
+  app.get("/api/me/tasks", wrap(async (req, res) => {
+    const m = await me(req);
+    if (m) return pass(await ask("GET", "/hooks/crew/tasks", { email: m.email }), res);
+    const id = String(req.query.employee || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !(isAdminRequest(req) || previewing)) return res.status(401).json({ error: "not signed in" });
+    const e = (await query(`select lower(email) as email from employees where id = $1`, [id])).rows[0];
+    if (!e?.email) return res.json({ tasks: [], done: [], view: true });
+    const r = await ask("GET", "/hooks/crew/tasks", { email: e.email });
+    if (!r.ok) return pass(r, res);
+    res.json({ ...(await r.json()), view: true });
+  }));
   app.post("/api/me/tasks/:id", signedIn(async (req, res, m) =>
     pass(await ask("POST", `/hooks/crew/tasks/${encodeURIComponent(req.params.id)}`, { email: m.email, json: req.body || {} }), res)));
   app.post("/api/me/tasks/:id/photo", express.raw({ type: () => true, limit: 25 * 1024 * 1024 }), signedIn(async (req, res, m) =>

@@ -331,7 +331,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Immediate Movers">
 <script src="/static/webauthn.js"></script>
-<script src="/static/crew-tasks.js?v=5" defer></script>
+<script src="/static/crew-tasks.js?v=6" defer></script>
 <script src="/static/crew-writeups.js?v=1" defer></script>
 <script src="/static/crew-review.js?v=2" defer></script>
 </head>
@@ -526,8 +526,10 @@
      programme to now when the server does not say, newest first. */
   function buildMonths(d){
     var cur0 = String(d.period).slice(0,7);
-    $("boardLink").href = "/me/board?month=" + cur0;
-    $("rulesLink").href = "/me/rules?month=" + cur0;
+    /* "View as" (#142): the links open that person's board and rules */
+    var as = mode === "id" && who ? "&employee=" + encodeURIComponent(who) : "";
+    $("boardLink").href = "/me/board?month=" + cur0 + as;
+    $("rulesLink").href = "/me/rules?month=" + cur0 + as;
     if (!d.program_start && !d.employed_from) { $("monthRow").hidden = true; return; }
     var s = String(d.employed_from || d.program_start).split("-"), y = +s[0], m = +s[1];
     var now = new Date(), ey = now.getFullYear(), em = now.getMonth() + 1;
@@ -997,7 +999,7 @@
         if (!r.ok) return r.json().then(function(b){ throw new Error(b.error || "HTTP "+r.status); });
         return r.json();
       })
-      .then(showReport)
+      .then(function(d){ showReport(d); if (window.CrewTasks && window.CrewTasks.view) window.CrewTasks.view(id); })
       .catch(function(e){
         $("app").hidden = false;
         $("err").style.display = "block";

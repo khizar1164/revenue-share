@@ -394,11 +394,11 @@ async function currentEmployee(req) {
 
 /* Before /api/me/:employeeId, which would otherwise take /api/me/tasks and
    /api/me/push as if "tasks" were an employee (3 Dec). */
-mountCrewTasks(app, wrap);                         // tasks from the office, on the crew's own page
+mountCrewTasks(app, wrap, { isAdminRequest, previewing: PREVIEWING }); // tasks from the office, on the crew's own page
 mountWriteupSigning(app, wrap, { isAdminRequest }); // write-ups sent to sign on the crew's own page (10 Dec)
 mountSchedule(app, wrap, { previewing: PREVIEWING }); // the dispatch schedule: admin page and each mover's own jobs (8 Dec)
 mountReviewAsk(app, wrap);                         // Ask for a review on today's job: the brain makes the link (16 Dec)
-mountCrewMonths(app, wrap, { currentEmployee, root }); // the board and rules for any month a mover worked here (#138, 17 Dec)
+mountCrewMonths(app, wrap, { currentEmployee, root, isAdminRequest, previewing: PREVIEWING }); // the board and rules for any month a mover worked here (#138, 17 Dec)
 
 /* A mover sees only the months they worked here (#138): anything else is refused,
    and the report says which months those are, for the month switcher. */

@@ -122,6 +122,15 @@
     signal();
     var tasks = state.tasks || [];
     if (!tasks.length && !state.done.length) { box.hidden = true; box.innerHTML = ""; state.sig = ""; return; }
+    if (state.view) {
+      /* "View as" (#142): what they see, read only */
+      box.hidden = false;
+      box.innerHTML = '<div class="ct-head"><h2>Their tasks</h2><span class="ct-count">' + (tasks.length ? tasks.length + " to do" : "All done") + "</span></div>" +
+        '<p class="ct-note" style="margin:0 0 10px">Viewing as this person. Read only.</p>' + tasks.map(card).join("");
+      paint(box);
+      Array.prototype.forEach.call(box.querySelectorAll("button, textarea, input, select"), function (x) { x.disabled = true; });
+      return;
+    }
     /* redraw only when something changed, so a refresh never jumps the page */
     var sig = JSON.stringify([tasks, state.done, state.push, state.busy, state.arm, !!installEvt]);
     if (!force && sig === state.sig) return;
@@ -241,5 +250,14 @@
   /* started by the page once the person is signed in */
   /* pick up a newer notification worker on a phone that already has one */
   if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration("/").then(function (r) { if (r) r.update().catch(function () {}); }).catch(function () {});
-  window.CrewTasks = { start: function () { if (state.tasks) return; load(); clearInterval(state.timer); state.timer = setInterval(function () { if (!document.hidden) load(); }, 60000); } };
+  /* "View as" (#142): an admin's look at someone's tasks */
+  function viewAs(id) {
+    state.view = id; state.tasks = null; state.done = [];
+    clearInterval(state.timer);
+    api("GET", "/api/me/tasks?employee=" + encodeURIComponent(id)).then(function (j) {
+      if (state.view !== id) return;
+      state.tasks = j.tasks || []; state.done = j.done || []; state.sig = ""; draw(true);
+    }).catch(function () { state.tasks = []; state.done = []; draw(true); });
+  }
+  window.CrewTasks = { view: viewAs, start: function () { if (state.tasks) return; load(); clearInterval(state.timer); state.timer = setInterval(function () { if (!document.hidden) load(); }, 60000); } };
 })();
