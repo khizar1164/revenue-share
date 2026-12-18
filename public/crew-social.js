@@ -7,7 +7,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); };
-  var st = { data: null, editing: false, more: false, busy: false };
+  var st = { data: null, editing: false, more: false, busy: false, view: null };
   var CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
   function api(method, path, body) {
@@ -26,8 +26,8 @@
     var b = "";
     if (p.fb) b += '<a class="soc-btn fb" href="' + esc(p.fb) + '" target="_blank" rel="noopener" data-soc="opened_fb" data-id="' + p.id + '">' + (has(p, "opened_fb") ? CHECK + " " : "") + "Facebook</a>";
     if (p.ig) b += '<a class="soc-btn ig" href="' + esc(p.ig) + '" target="_blank" rel="noopener" data-soc="opened_ig" data-id="' + p.id + '">' + (has(p, "opened_ig") ? CHECK + " " : "") + "Instagram</a>";
-    b += '<button type="button" class="soc-btn soft' + (has(p, "said_liked") ? " on" : "") + '" data-soc="said_liked" data-id="' + p.id + '"' + (has(p, "said_liked") ? " disabled" : "") + ">" + (has(p, "said_liked") ? CHECK + " Liked" : "I liked it") + "</button>";
-    b += '<button type="button" class="soc-btn soft' + (has(p, "said_shared") ? " on" : "") + '" data-soc="said_shared" data-id="' + p.id + '"' + (has(p, "said_shared") ? " disabled" : "") + ">" + (has(p, "said_shared") ? CHECK + " Shared" : "I shared it") + "</button>";
+    b += '<button type="button" class="soc-btn soft' + (has(p, "said_liked") ? " on" : "") + '" data-soc="said_liked" data-id="' + p.id + '"' + (has(p, "said_liked") || st.view ? " disabled" : "") + ">" + (has(p, "said_liked") ? CHECK + " Liked" : "I liked it") + "</button>";
+    b += '<button type="button" class="soc-btn soft' + (has(p, "said_shared") ? " on" : "") + '" data-soc="said_shared" data-id="' + p.id + '"' + (has(p, "said_shared") || st.view ? " disabled" : "") + ">" + (has(p, "said_shared") ? CHECK + " Shared" : "I shared it") + "</button>";
     return '<div class="soc-btns">' + b + "</div>";
   }
   function handlesForm(h) {
@@ -54,15 +54,17 @@
         (st.more ? rest.map(function (p) {
           return '<div class="soc-row">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="" loading="lazy">' : "") + '<div><div class="soc-day">' + (p.kind === "reel" ? "Reel" : "Post") + " · " + esc(p.day) + "</div>" + seen(p) + buttons(p) + "</div></div>";
         }).join("") : "") : "") +
-      (!named || st.editing ? handlesForm(h) :
+      (st.view ? '<div class="soc-me">' + (named ? (h.fb_name ? "Facebook: " + esc(h.fb_name) : "") + (h.fb_name && h.ig_username ? " · " : "") + (h.ig_username ? "Instagram: @" + esc(h.ig_username) : "") : "No Facebook or Instagram name given yet") + "</div>" :
+       !named || st.editing ? handlesForm(h) :
         '<div class="soc-me">' + (h.fb_name ? "Facebook: " + esc(h.fb_name) : "") + (h.fb_name && h.ig_username ? " · " : "") + (h.ig_username ? "Instagram: @" + esc(h.ig_username) : "") +
         ' <button type="button" class="soc-link" data-socedit="1">Change</button></div>');
   }
-  function load() { return api("GET", "/api/me/social").then(function (j) { st.data = j; draw(); }).catch(function () { /* the card just stays hidden */ }); }
+  function load() { return api("GET", "/api/me/social" + (st.view ? "?employee=" + encodeURIComponent(st.view) : "")).then(function (j) { st.data = j; draw(); }).catch(function () { /* the card just stays hidden */ }); }
 
   document.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-soc],[data-socsave],[data-socedit],[data-socmore]");
     if (!t || !$("socialCard") || !$("socialCard").contains(t)) return;
+    if (st.view && !t.hasAttribute("data-socmore")) return; /* viewing someone's page: look only (links still open) */
     if (t.hasAttribute("data-socmore")) { st.more = !st.more; return draw(); }
     if (t.hasAttribute("data-socedit")) { st.editing = t.getAttribute("data-socedit") === "1"; return draw(); }
     if (t.hasAttribute("data-socsave")) {
@@ -84,5 +86,6 @@
         .catch(function () { p.done = p.done.filter(function (a) { return a !== act; }); draw(); });
     }
   });
-  window.CrewSocial = { start: function () { if (st.started) return; st.started = true; load(); setInterval(load, 10 * 60000); } };
+  function view(id) { st.view = id; st.data = null; st.more = false; st.editing = false; draw(); load(); }
+  window.CrewSocial = { view: view, start: function () { if (st.started) return; st.started = true; load(); setInterval(load, 10 * 60000); } };
 })();
