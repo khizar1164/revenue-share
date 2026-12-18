@@ -359,7 +359,7 @@
 <meta name="apple-mobile-web-app-title" content="Immediate Movers">
 <script src="/static/webauthn.js"></script>
 <script src="/static/crew-tasks.js?v=6" defer></script>
-<script src="/static/crew-social.js?v=1" defer></script>
+<script src="/static/crew-social.js?v=2" defer></script>
 <script src="/static/crew-writeups.js?v=1" defer></script>
 <script src="/static/crew-review.js?v=2" defer></script>
 </head>
@@ -1031,7 +1031,7 @@
         if (!r.ok) return r.json().then(function(b){ throw new Error(b.error || "HTTP "+r.status); });
         return r.json();
       })
-      .then(function(d){ showReport(d); if (window.CrewTasks && window.CrewTasks.view) window.CrewTasks.view(id); })
+      .then(function(d){ showReport(d); if (window.CrewTasks && window.CrewTasks.view) window.CrewTasks.view(id); if (window.CrewSocial && window.CrewSocial.view) window.CrewSocial.view(id); })
       .catch(function(e){
         $("app").hidden = false;
         $("err").style.display = "block";
