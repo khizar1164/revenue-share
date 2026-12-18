@@ -18,12 +18,12 @@ import express from "express";
 import { query } from "./db.js";
 import { sessionFor, readCookie } from "./auth.js";
 
-async function me(req) {
+export async function me(req) {
   const m = await sessionFor(readCookie(req));
   return m && m.id && m.email ? m : null;
 }
 const brain = () => (process.env.BRAIN_URL || "").replace(/\/$/, "");
-async function ask(method, path, { email, json = null, raw = null, type = null } = {}) {
+export async function ask(method, path, { email, json = null, raw = null, type = null } = {}) {
   if (!brain() || !process.env.BRAIN_LINK_SECRET) throw Object.assign(new Error("tasks are not connected yet"), { status: 503 });
   const sep = path.includes("?") ? "&" : "?";
   const r = await fetch(`${brain()}${path}${email ? `${sep}email=${encodeURIComponent(email)}` : ""}`, {
@@ -34,7 +34,7 @@ async function ask(method, path, { email, json = null, raw = null, type = null }
   });
   return r;
 }
-async function pass(r, res) {
+export async function pass(r, res) {
   const ct = r.headers.get("content-type") || "";
   if (ct.includes("application/json")) return res.status(r.status).json(await r.json());
   res.status(r.status).type(ct || "application/octet-stream").set("cache-control", "private, max-age=3600").send(Buffer.from(await r.arrayBuffer()));

@@ -71,6 +71,33 @@
   .tasknudge{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:14px 16px;border:0;border-radius:16px;cursor:pointer;text-align:left;
     background:linear-gradient(135deg,#FF5500,#ff7a33);color:#000;font:inherit;box-shadow:0 10px 28px rgba(255,85,0,.28)}
   .tasknudge[hidden]{display:none}
+  /* 18 Dec: help our posts */
+  .soc{background:var(--card,#1c1c1c);border:1px solid rgba(255,85,0,.35);border-radius:16px;padding:14px;margin:0 0 16px}
+  .soc[hidden]{display:none}
+  .soc-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .soc-head b{font-size:16px}.soc-head span{font-size:12.5px;color:#FF5500;font-weight:700}
+  .soc-post{display:flex;gap:12px;align-items:flex-start}
+  .soc-cover{width:84px;height:84px;object-fit:cover;border-radius:12px;flex:none;background:#000}
+  .soc-body{min-width:0}
+  .soc-day{font-size:12px;color:var(--ink-3,#9a9a9a);font-weight:600;margin-bottom:3px}
+  .soc-cap{font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .soc-seen{display:flex;align-items:center;gap:4px;font-size:12px;color:#3fbf6f;font-weight:700;margin-top:6px}
+  .soc-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .soc-btn{display:inline-flex;align-items:center;gap:5px;padding:9px 13px;border-radius:11px;font:inherit;font-size:13.5px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+  .soc-btn.fb{background:#1877F2;color:#fff}.soc-btn.ig{background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);color:#fff}
+  .soc-btn.soft{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.22)}
+  .soc-btn.soft.on{border-color:#3fbf6f;color:#3fbf6f}
+  .soc-tip{font-size:12px;color:var(--ink-3,#9a9a9a);margin-top:10px}
+  .soc-link{background:none;border:0;color:#FF5500;font:inherit;font-size:13px;font-weight:700;padding:8px 0 0;cursor:pointer}
+  .soc-row{display:flex;gap:10px;padding-top:12px;margin-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+  .soc-row img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+  .soc-row .soc-btns{margin-top:6px}
+  .soc-names{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+  .soc-names p{margin:0 0 8px;font-size:13px}
+  .soc-names label{display:block;font-size:12px;color:var(--ink-3,#9a9a9a);margin-bottom:8px}
+  .soc-names input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:15px}
+  .soc-save{background:#FF5500;color:#000;border:0;border-radius:11px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer;margin-right:10px}
+  .soc-me{font-size:12.5px;color:var(--ink-3,#9a9a9a);margin-top:10px}
   .tasknudge .tn-n{flex:none;width:44px;height:44px;border-radius:13px;background:#000;color:#FF5500;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
   .tasknudge b{display:block;font-size:16px}.tasknudge span{font-size:13px;opacity:.85}
   .tasknudge .tn-go{margin-left:auto;font-weight:800;font-size:14px;white-space:nowrap}
@@ -332,6 +359,7 @@
 <meta name="apple-mobile-web-app-title" content="Immediate Movers">
 <script src="/static/webauthn.js"></script>
 <script src="/static/crew-tasks.js?v=6" defer></script>
+<script src="/static/crew-social.js?v=1" defer></script>
 <script src="/static/crew-writeups.js?v=1" defer></script>
 <script src="/static/crew-review.js?v=2" defer></script>
 </head>
@@ -385,6 +413,8 @@
     <!-- 10 Dec: a write-up Matthew sent to read and sign; shown only when there is one -->
     <section id="wuBoard" class="wu-board" hidden></section>
     <button type="button" class="tasknudge" id="taskNudge" data-go="tasks" hidden><span class="tn-n" id="taskNudgeN">1</span><span><b id="taskNudgeT">You have a task</b><span>From the office. Tap to see it.</span></span><span class="tn-go">Open &rsaquo;</span></button>
+    <!-- 18 Dec: the company's posts of the week, to like, comment on and share -->
+    <section id="socialCard" class="soc" hidden></section>
     <a href="/account" id="setupLink" class="linkrow accent" hidden><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Set up a password and Face ID, so you never need an email link</span></a>
 
     <div class="hero">
@@ -816,6 +846,7 @@
     $("app").hidden = false;
     render(d);
     if (mode === "me" && window.CrewTasks) window.CrewTasks.start();
+    if (mode === "me" && window.CrewSocial) window.CrewSocial.start();
     loadJobs();
   }
 
@@ -987,6 +1018,7 @@
         /* signed in but no report this month (a new hire, or a test login):
            their tasks from the office still show (3 Dec) */
         if (window.CrewTasks) window.CrewTasks.start();
+        if (window.CrewSocial) window.CrewSocial.start();
         loadJobs();
       });
   }

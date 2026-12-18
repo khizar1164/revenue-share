@@ -34,6 +34,7 @@ import { mountAdminPages } from "./admin-pages.js";
 import { mountConnecteamChat } from "./sync/connecteam-chat.js";
 import { mountPhotos } from "./photos.js";
 import { mountCrewTasks } from "./crew-tasks.js";
+import { mountCrewSocial } from "./crew-social.js";
 import { mountWriteupSigning } from "./writeup-sign.js";
 import { mountRulesSheet } from "./rules-sheet.js";
 import { mountSchedule } from "./schedule.js";
@@ -395,6 +396,7 @@ async function currentEmployee(req) {
 /* Before /api/me/:employeeId, which would otherwise take /api/me/tasks and
    /api/me/push as if "tasks" were an employee (3 Dec). */
 mountCrewTasks(app, wrap, { isAdminRequest, previewing: PREVIEWING }); // tasks from the office, on the crew's own page
+mountCrewSocial(app, wrap);                         // the company's posts to like, comment on and share (18 Dec)
 mountWriteupSigning(app, wrap, { isAdminRequest }); // write-ups sent to sign on the crew's own page (10 Dec)
 mountSchedule(app, wrap, { previewing: PREVIEWING }); // the dispatch schedule: admin page and each mover's own jobs (8 Dec)
 mountReviewAsk(app, wrap);                         // Ask for a review on today's job: the brain makes the link (16 Dec)
