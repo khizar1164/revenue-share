@@ -50,10 +50,20 @@ function askedMonth(req) {
   return m ? `${m[1]}-${m[2]}` : chicagoMonth();
 }
 
-export function mountCrewMonths(app, wrap, { currentEmployee, root }) {
+export function mountCrewMonths(app, wrap, { currentEmployee, root, isAdminRequest = () => false, previewing = false }) {
+  /* "View as" (#142, Andrew, 18 Dec): an admin opening someone's page sees the
+     board and rules exactly as that person would, by ?employee=<id>. A mover's
+     own session always wins, so a mover cannot look at someone else's. */
+  async function viewed(req) {
+    const own = await currentEmployee(req);
+    if (own) return own;
+    const id = String(req.query.employee || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !(isAdminRequest(req) || previewing)) return null;
+    return (await query(`select id from employees where id = $1`, [id])).rows[0] || null;
+  }
   /* who is asking, and is the month one of theirs; answers the refusal itself */
   async function gate(req, res, { page = false } = {}) {
-    const me = await currentEmployee(req);
+    const me = await viewed(req);
     if (!me) { page ? res.redirect(302, "/me") : res.status(401).json({ error: "not signed in" }); return null; }
     const range = await employedRange(me.id), month = askedMonth(req);
     if (!inRange(range, month)) {
@@ -79,6 +89,7 @@ export function mountCrewMonths(app, wrap, { currentEmployee, root }) {
     const g = await gate(req, res, { page: true }); if (!g) return;
     const s = (await query(`select hours_gate_waived from month_settings where period = $1::date`, [g.month + "-01"])).rows[0];
     res.set("cache-control", "no-store").type("html")
-      .send(await rulesSheetHtml({ crew: { ym: g.month, month: monthName(g.month), current: g.month === chicagoMonth(), hoursWaived: !!s?.hours_gate_waived } }));
+      .send(await rulesSheetHtml({ crew: { ym: g.month, month: monthName(g.month), current: g.month === chicagoMonth(), hoursWaived: !!s?.hours_gate_waived,
+                                           who: req.query.employee && g.me.id === String(req.query.employee) ? g.me.id : null } }));
   }));
 }
