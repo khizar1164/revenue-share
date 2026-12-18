@@ -110,8 +110,16 @@
     box.querySelectorAll(".ct-bar i[data-w]").forEach(function (i) { i.style.width = i.getAttribute("data-w") + "%"; });
     box.querySelectorAll("textarea[data-ct=draft]").forEach(grow);
   }
+  /* 18 Dec: the count on the Tasks tab and the orange banner on Home */
+  function signal() {
+    var n = (state.tasks || []).length, b = $("taskBadge"), nu = $("taskNudge"), em = $("tasksEmpty");
+    if (b) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); b.classList.toggle("pulse", n > 0); }
+    if (nu) { nu.hidden = !n; if (n) { $("taskNudgeN").textContent = n > 9 ? "9+" : String(n); $("taskNudgeT").textContent = n === 1 ? "You have a task" : "You have " + n + " tasks"; } }
+    if (em) em.hidden = !!n || !!state.done.length;
+  }
   function draw(force) {
     var box = $("tasksBoard"); if (!box) return;
+    signal();
     var tasks = state.tasks || [];
     if (!tasks.length && !state.done.length) { box.hidden = true; box.innerHTML = ""; state.sig = ""; return; }
     /* redraw only when something changed, so a refresh never jumps the page */
